@@ -175,7 +175,7 @@ Result<> RenderExisting(DataStructure& data, const GenerateODFSectionsInputValue
     config.sectionWidth = values.section_width;
     const auto layout = ebsdlib::ComputeODFSectionLayout(config);
     const CreateImageGeometryAction geometryAction(values.output_image_geometry_path, {static_cast<usize>(layout.pageWidth), static_cast<usize>(layout.pageHeight), 1}, {0, 0, 0}, {1, 1, 1},
-                                                   "Cell Data");
+                                                   "Cell Data", IGeometry::LengthUnit::Unspecified);
     const auto geometryCreated = geometryAction.apply(data, IDataAction::Mode::Execute);
     SIMPLNX_RESULT_REQUIRE_VALID(geometryCreated);
     const CreateArrayAction arrayAction(DataType::uint8, {1, static_cast<usize>(layout.pageHeight), static_cast<usize>(layout.pageWidth)}, {3}, k_RgbPath);
@@ -209,6 +209,7 @@ TEST_CASE("MTRSim::ComputeODFFilter: Output modes preserve PNG and RGB pixels", 
       REQUIRE((rgbPtr != nullptr) == mode.second);
       if(mode.second)
       {
+        CHECK(geomPtr->getUnits() == IGeometry::LengthUnit::Unspecified);
         REQUIRE(rgbPtr->getNumberOfComponents() == 3);
         REQUIRE(std::any_of(rgbPtr->begin(), rgbPtr->end(), [](uint8 value) { return value != 0; }));
       }

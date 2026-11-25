@@ -221,6 +221,8 @@ TEST_CASE("MTRSim::ComputeODFFilter: Single HCP voxel, no smoothing, produces "
   auto executeResult = filter.execute(inputs.data_structure, args);
   SIMPLNX_RESULT_REQUIRE_VALID(executeResult.result);
 
+  REQUIRE_NOTHROW(inputs.data_structure.getDataRefAs<ImageGeom>(k_OutputGeomPath));
+  CHECK(inputs.data_structure.getDataRefAs<ImageGeom>(k_OutputGeomPath).getUnits() == IGeometry::LengthUnit::Unspecified);
   const auto [sum, nonZero] = SumAndNonZeroCount(inputs.data_structure);
   REQUIRE(sum == Approx(1.0).margin(1.0e-9));
   // Some symmetric variants may map to the same bin, so >=1 and <=12 nonzero
@@ -613,8 +615,10 @@ ExistingOdfGeom BuildExistingOdfGeom(DataStructure& dataStructure, const std::ar
   ExistingOdfGeom out;
   ImageGeom* geomPtr = ImageGeom::Create(dataStructure, "ODF");
   geomPtr->setDimensions({dimsXYZ[0], dimsXYZ[1], dimsXYZ[2]});
-  REQUIRE(geomPtr->setSpacing({spacingXYZ[0], spacingXYZ[1], spacingXYZ[2]}).valid());
-  REQUIRE(geomPtr->setOrigin({0.0f, 0.0f, 0.0f}).valid());
+  const auto spacingResult = geomPtr->setSpacing({spacingXYZ[0], spacingXYZ[1], spacingXYZ[2]});
+  SIMPLNX_RESULT_REQUIRE_VALID(spacingResult);
+  const auto originResult = geomPtr->setOrigin({0.0f, 0.0f, 0.0f});
+  SIMPLNX_RESULT_REQUIRE_VALID(originResult);
   out.geom_path = DataPath({"ODF"});
 
   // Tuple shape is ZYX for cell-data arrays — match the convention used by
@@ -1060,8 +1064,10 @@ TEST_CASE("MTRSim::ComputeODFFilter: Append mode rejects ImageGeom with no cell-
   auto* geomPtr = ImageGeom::Create(inputs.data_structure, "ODF");
   REQUIRE(geomPtr != nullptr);
   geomPtr->setDimensions({72, 36, 72});
-  REQUIRE(geomPtr->setSpacing({5.0f, 5.0f, 5.0f}).valid());
-  REQUIRE(geomPtr->setOrigin({0.0f, 0.0f, 0.0f}).valid());
+  const auto spacingResult = geomPtr->setSpacing({5.0f, 5.0f, 5.0f});
+  SIMPLNX_RESULT_REQUIRE_VALID(spacingResult);
+  const auto originResult = geomPtr->setOrigin({0.0f, 0.0f, 0.0f});
+  SIMPLNX_RESULT_REQUIRE_VALID(originResult);
   // Intentionally skip setCellData — leaves getCellData() == nullptr.
 
   Arguments args = MakeBaseArgs(inputs, /*applySmoothing=*/false, /*binSizeDeg=*/5.0f);
