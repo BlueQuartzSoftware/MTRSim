@@ -104,13 +104,13 @@ Parameters ComputeODFFilter::parameters() const
                                                           "Per-voxel Bunge Euler angles (phi1, PHI, phi2) in radians. Must be a "
                                                           "3-component Float32 array on a cell-level "
                                                           "AttributeMatrix.",
-                                                          DataPath{}, GetDataArrayOnlyTypes(), ArraySelectionParameter::AllowedDataTypes{DataType::float32},
+                                                          DataPath{}, GetDataArrayOnlyTypes(), ArraySelectionParameter::AllowedDataTypesType{DataType::float32},
                                                           ArraySelectionParameter::AllowedComponentShapesType{{3}}));
   params.insert(std::make_unique<ArraySelectionParameter>(k_Phases_Key, "Cell Phases",
                                                           "Per-voxel phase label (1-based; 0 marks excluded voxels). Must be a "
                                                           "1-component Int32 array on the same "
                                                           "AttributeMatrix as the Euler angles.",
-                                                          DataPath{}, GetDataArrayOnlyTypes(), ArraySelectionParameter::AllowedDataTypes{DataType::int32},
+                                                          DataPath{}, GetDataArrayOnlyTypes(), ArraySelectionParameter::AllowedDataTypesType{DataType::int32},
                                                           ArraySelectionParameter::AllowedComponentShapesType{{1}}));
 
   params.insertSeparator(Parameters::Separator{"Optional Data Mask"});
@@ -120,7 +120,7 @@ Parameters ComputeODFFilter::parameters() const
                                                           "Per-voxel boolean mask. Must be a 1-component Bool array on the same "
                                                           "AttributeMatrix as the Euler angles. Only "
                                                           "consulted when 'Use Mask Array' is enabled.",
-                                                          DataPath{}, GetDataArrayOnlyTypes(), ArraySelectionParameter::AllowedDataTypes{DataType::boolean, DataType::uint8},
+                                                          DataPath{}, GetDataArrayOnlyTypes(), ArraySelectionParameter::AllowedDataTypesType{DataType::boolean, DataType::uint8},
                                                           ArraySelectionParameter::AllowedComponentShapesType{{1}}));
 
   params.insertSeparator(Parameters::Separator{"Required Input Ensemble Data"});
@@ -130,7 +130,7 @@ Parameters ComputeODFFilter::parameters() const
                                                           "Cubic_High). Must be a 1-component "
                                                           "UInt32 array on the ensemble-level AttributeMatrix; indexed by phase "
                                                           "label.",
-                                                          DataPath{}, GetDataArrayOnlyTypes(), ArraySelectionParameter::AllowedDataTypes{DataType::uint32},
+                                                          DataPath{}, GetDataArrayOnlyTypes(), ArraySelectionParameter::AllowedDataTypesType{DataType::uint32},
                                                           ArraySelectionParameter::AllowedComponentShapesType{{1}}));
 
   params.insertSeparator(Parameters::Separator{"Output Mode"});
