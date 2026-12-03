@@ -408,7 +408,7 @@ TEST_CASE("MTRSim::ComputeODFFilter: Presentation preflight rejects invalid sett
              args.insertOrAssign(ComputeODFFilter::k_ManualMinimum_Key, float64{-0.5});
            }},
       {.name = "non-finite manual minimum",
-       .error_code = -12313,
+       .error_code = -86200, // The NumberParameter layer rejects NaN (simplnx k_NumberNotFinite) before the filter sees it
        .diagnostic_fragment = "nan",
        .mutate =
            [](DataStructure&, Arguments& args) {
