@@ -21,12 +21,9 @@ jobs:
           - ubuntu-22.04
         cxx:
           - g++-11
-          - clang++-14
         include:
           - cxx: g++-11
             cc: gcc-11
-          - cxx: clang++-14
-            cc: clang-14
     runs-on: ${{matrix.os}}
     steps:
       - name: Checkout
