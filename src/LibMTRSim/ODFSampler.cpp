@@ -60,13 +60,13 @@ Eigen::MatrixXd ODFSampler::sampleN(int n, const ODFComponent& component, const 
   {
     if(observer != nullptr && (i % k_Check) == 0 && observer->shouldCancel())
     {
-      return Eigen::MatrixXd(0, 3);
+      return Eigen::MatrixXd::Zero(0, 3);
     }
     const double u = uDist(m_Rng);
     // upper_bound finds the first position where cdf > u;
     // the bin index is one before that position.
-    const auto it = std::upper_bound(cdf.cbegin(), cdf.cend(), u);
-    int bin = static_cast<int>(std::distance(cdf.cbegin(), it)) - 1;
+    const auto it = std::ranges::upper_bound(cdf, u);
+    int bin = static_cast<int>(std::distance(cdf.begin(), it)) - 1;
     binIdx[static_cast<std::size_t>(i)] = std::clamp(bin, 0, nBins - 1);
   }
 
@@ -85,7 +85,7 @@ Eigen::MatrixXd ODFSampler::sampleN(int n, const ODFComponent& component, const 
   {
     if(observer != nullptr && (i % k_Check) == 0 && observer->shouldCancel())
     {
-      return Eigen::MatrixXd(0, 3);
+      return Eigen::MatrixXd::Zero(0, 3);
     }
     const int b = binIdx[static_cast<std::size_t>(i)];
     result(i, 0) = uniform.phi1_bins[b] + jitter(m_Rng);

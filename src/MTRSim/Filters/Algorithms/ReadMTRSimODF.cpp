@@ -63,7 +63,10 @@ Result<> ReadMTRSimODF::operator()()
 
     m_MessageHandler.sendInfoMessage(fmt::format("Copying component_{} ({} values)", c, srcValues.size()));
 
-    std::copy(srcValues.begin(), srcValues.end(), store.begin());
+    if(Result<> copyResult = store.copyFromBuffer(0, nonstd::span<const float64>(srcValues)); copyResult.invalid())
+    {
+      return copyResult;
+    }
   }
 
   return {};

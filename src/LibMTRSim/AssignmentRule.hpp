@@ -37,7 +37,7 @@ public:
    *        fractions P.
    *
    * @param volumeFractions  Target probability for each MTR component
-   * @return Threshold matrices for use in evaluate()
+   * @return Threshold matrices for use in Evaluate()
    */
   AssignmentRuleThresholds selectThresholds(const std::vector<double>& volumeFractions);
 
@@ -49,7 +49,7 @@ public:
    * @return            Integer component index (1-based) for each voxel, length
    * N
    */
-  Eigen::VectorXi evaluate(const Eigen::MatrixXd& z, const AssignmentRuleThresholds& thresholds) const;
+  static Eigen::VectorXi Evaluate(const Eigen::MatrixXd& z, const AssignmentRuleThresholds& thresholds);
 
 private:
   std::mt19937_64& m_Rng;

@@ -88,7 +88,7 @@ def build_uniform_odf() -> mtrsim.ODFComponent:
     """
     Build the flat 186 624-element reference ODF used by ODFSampler.
 
-    Bin centres follow the same formula as ODFCalculator::compute():
+    Bin centres follow the same formula as ODFCalculator::Compute():
         phi1_bins[ix] = (i1   + 0.5) * 2π/72
         phi_bins[ix]  = (iPHI + 0.5) *  π/36
         phi2_bins[ix] = (i2   + 0.5) * 2π/72

@@ -41,7 +41,7 @@ public:
    * @param directoryPath  Path to the directory containing the CSV files
    * @return               Populated EBSDData struct
    */
-  EBSDData load(const std::string& directoryPath);
+  static EBSDData Load(const std::string& directoryPath);
 };
 
 } // namespace mtrsim

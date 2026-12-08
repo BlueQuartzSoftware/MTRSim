@@ -76,7 +76,7 @@ TEST_CASE("MTRSim::ReadMTRSimODFFilter: Valid Filter Execution", "[MTRSim][ReadM
   // PreflightUpdatedValues: must surface the prefix label so the UI can preview
   // it.
   REQUIRE(!preflightResult.output_values.empty());
-  const bool foundPrefixLabel = std::any_of(preflightResult.output_values.begin(), preflightResult.output_values.end(), [](const IFilter::PreflightValue& v) { return v.name == "HDF5 Path Prefix"; });
+  const bool foundPrefixLabel = std::ranges::any_of(preflightResult.output_values, [](const IFilter::PreflightValue& v) { return v.name == "HDF5 Path Prefix"; });
   REQUIRE(foundPrefixLabel);
 
   // Execute

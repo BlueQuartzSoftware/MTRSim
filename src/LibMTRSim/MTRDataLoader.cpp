@@ -96,7 +96,7 @@ std::vector<double> ReadMultiColumn(const std::string& path, int& outNRows, int&
   outNCols = rows.empty() ? 0 : static_cast<int>(rows[0].size());
 
   std::vector<double> flat;
-  flat.reserve(static_cast<std::size_t>(outNRows * outNCols));
+  flat.reserve(static_cast<std::size_t>(outNRows) * static_cast<std::size_t>(outNCols));
   for(const auto& row : rows)
   {
     for(int c = 0; c < outNCols; ++c)
@@ -113,7 +113,7 @@ std::vector<double> ReadMultiColumn(const std::string& path, int& outNRows, int&
 // load — reads five CSV files from directoryPath:
 //   X_Position.csv, Y_Position.csv, EulerAngles.csv, ParentIds.csv, BoolMTR.csv
 
-EBSDData MTRDataLoader::load(const std::string& directoryPath)
+EBSDData MTRDataLoader::Load(const std::string& directoryPath)
 {
   const std::string sep = directoryPath + "/";
 
@@ -168,7 +168,7 @@ EBSDData MTRDataLoader::load(const std::string& directoryPath)
   data.euler_angles.resize(n, 3);
   for(int i = 0; i < n; ++i)
   {
-    const std::size_t base = static_cast<std::size_t>(i * nColsEuler);
+    const std::size_t base = static_cast<std::size_t>(i) * static_cast<std::size_t>(nColsEuler);
     data.euler_angles(i, 0) = eulerFlat[base];
     data.euler_angles(i, 1) = eulerFlat[base + 1];
     data.euler_angles(i, 2) = eulerFlat[base + 2];

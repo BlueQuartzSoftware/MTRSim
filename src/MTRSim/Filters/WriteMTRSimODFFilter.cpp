@@ -101,7 +101,6 @@ IFilter::UniquePointerType WriteMTRSimODFFilter::clone() const
 IFilter::PreflightResult WriteMTRSimODFFilter::preflightImpl(const DataStructure& dataStructure, const Arguments& filterArgs, const MessageHandler& /*messageHandler*/,
                                                              const std::atomic_bool& /*shouldCancel*/, const ExecutionContext& /*executionContext*/) const
 {
-  auto pOutputFile = filterArgs.value<FileSystemPathParameter::ValueType>(k_OutputFile_Key);
   auto pHdf5PathPrefix = filterArgs.value<StringParameter::ValueType>(k_Hdf5PathPrefix_Key);
   auto pInputImageGeomPath = filterArgs.value<DataPath>(k_InputImageGeometry_Key);
   auto pODFComponents = filterArgs.value<MultiArraySelectionParameter::ValueType>(k_ODFComponents_Key);

@@ -27,7 +27,7 @@ public:
    * @param degSpacing  Bin width in degrees (default 5°)
    * @return         Populated ODFComponent with normalised ODFval
    */
-  ODFComponent compute(const Eigen::VectorXd& phi1, const Eigen::VectorXd& phi, const Eigen::VectorXd& phi2, double degSpacing = 5.0);
+  static ODFComponent Compute(const Eigen::VectorXd& phi1, const Eigen::VectorXd& phi, const Eigen::VectorXd& phi2, double degSpacing = 5.0);
 };
 
 } // namespace mtrsim

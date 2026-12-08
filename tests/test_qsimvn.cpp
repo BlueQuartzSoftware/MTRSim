@@ -125,7 +125,7 @@ TEST_CASE("AssignmentRule::selectThresholds: 3-component fractions sum to 1", "[
   CHECK(thresholds.maxThresholds(2, 1) == std::numeric_limits<double>::infinity());
 }
 
-TEST_CASE("AssignmentRule::evaluate: 2 Gaussians, simple box assignment", "[assignmentrule]")
+TEST_CASE("AssignmentRule::Evaluate: 2 Gaussians, simple box assignment", "[assignmentrule]")
 {
   // With 3 components and 2 Gaussians, manually construct thresholds and verify
   // evaluate. Component 1: z1 < 0,   z2 in (-inf, +inf) → region where z1 < 0
@@ -158,9 +158,7 @@ TEST_CASE("AssignmentRule::evaluate: 2 Gaussians, simple box assignment", "[assi
       1.0, 1.0,   // z1>=0, z2>=0 → comp 2 (1-based: 3)
       -0.5, -0.5; // z1<0 → comp 0 (1-based: 1)
 
-  std::mt19937_64 rng(0);
-  AssignmentRule ar(rng);
-  const Eigen::VectorXi assignments = ar.evaluate(z, thresholds);
+  const Eigen::VectorXi assignments = AssignmentRule::Evaluate(z, thresholds);
 
   CHECK(assignments(0) == 1);
   CHECK(assignments(1) == 2);
@@ -193,7 +191,7 @@ TEST_CASE("AssignmentRule: end-to-end volume fractions are approximately recover
     }
   }
 
-  const Eigen::VectorXi assignments = ar.evaluate(z, thresholds);
+  const Eigen::VectorXi assignments = AssignmentRule::Evaluate(z, thresholds);
 
   // Count each component
   Eigen::VectorXd empirical = Eigen::VectorXd::Zero(numComponents);

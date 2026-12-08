@@ -40,11 +40,11 @@ namespace mtrsim
 // Wrapping: periodic in phi1 and phi2; PHI also wraps for the smoothing
 // neighbours (matching MATLAB behaviour).
 
-ODFComponent ODFCalculator::compute(const Eigen::VectorXd& phi1in, const Eigen::VectorXd& phiIn, const Eigen::VectorXd& phi2in, double degSpacing)
+ODFComponent ODFCalculator::Compute(const Eigen::VectorXd& phi1in, const Eigen::VectorXd& phiIn, const Eigen::VectorXd& phi2in, double degSpacing)
 {
   if(phi1in.size() != phiIn.size() || phi1in.size() != phi2in.size())
   {
-    throw std::invalid_argument("ODFCalculator::compute — phi1, phi, phi2 must have the same length");
+    throw std::invalid_argument("ODFCalculator::Compute — phi1, phi, phi2 must have the same length");
   }
 
   // ── Grid constants ────────────────────────────────────────────────────────

@@ -46,16 +46,29 @@
 
 #if defined(_WIN32)
 #include <process.h>
-#define MTRSIM_GET_PID() static_cast<long long>(::_getpid())
 #else
 #include <unistd.h>
-#define MTRSIM_GET_PID() static_cast<long long>(::getpid())
 #endif
 
 namespace fs = std::filesystem;
 
 using namespace nx::core;
 using namespace nx::core::unit_test;
+
+namespace
+{
+/**
+ * @brief Returns the id of this process, so that concurrent test runs write to different temporary files.
+ */
+long long CurrentProcessId()
+{
+#if defined(_WIN32)
+  return static_cast<long long>(::_getpid());
+#else
+  return static_cast<long long>(::getpid());
+#endif
+}
+} // namespace
 
 TEST_CASE("MTRSim::WriteMTRSimODFFilter: Round-trip through /ODF_best (back-compat)", "[MTRSim][WriteMTRSimODFFilter]")
 {
@@ -64,7 +77,7 @@ TEST_CASE("MTRSim::WriteMTRSimODFFilter: Round-trip through /ODF_best (back-comp
   const fs::path inputFile = fs::path(fmt::format("{}/simulation_ODF.h5", unit_test::k_DataDir.view()));
   REQUIRE(fs::exists(inputFile));
 
-  const fs::path outputFile = fs::temp_directory_path() / fmt::format("mtrsim_export_roundtrip_{}.h5", MTRSIM_GET_PID());
+  const fs::path outputFile = fs::temp_directory_path() / fmt::format("mtrsim_export_roundtrip_{}.h5", CurrentProcessId());
   std::error_code removeErr;
   if(fs::exists(outputFile))
   {
@@ -117,7 +130,7 @@ TEST_CASE("MTRSim::WriteMTRSimODFFilter: Round-trip through /ODF_best (back-comp
     SIMPLNX_RESULT_REQUIRE_VALID(writePreflight.output_actions);
 
     // Assert the prefix-preview updated value surfaced.
-    const bool foundPrefixLabel = std::any_of(writePreflight.output_values.begin(), writePreflight.output_values.end(), [](const IFilter::PreflightValue& v) { return v.name == "HDF5 Path Prefix"; });
+    const bool foundPrefixLabel = std::ranges::any_of(writePreflight.output_values, [](const IFilter::PreflightValue& v) { return v.name == "HDF5 Path Prefix"; });
     REQUIRE(foundPrefixLabel);
 
     auto writeExecute = writeFilter.execute(dataStructure, writeArgs);
@@ -198,7 +211,7 @@ TEST_CASE("MTRSim::WriteMTRSimODFFilter: axis mapping preserves phi1-PHI-phi2 la
   }
 
   // Write out via the filter.
-  const fs::path outputFile = fs::temp_directory_path() / fmt::format("mtrsim_axis_mapping_{}.h5", MTRSIM_GET_PID());
+  const fs::path outputFile = fs::temp_directory_path() / fmt::format("mtrsim_axis_mapping_{}.h5", CurrentProcessId());
   std::error_code removeErr;
   if(fs::exists(outputFile))
   {
@@ -276,7 +289,7 @@ void RunDistinctPrefixRoundTrip(const std::string& fixtureName, const std::strin
   const fs::path inputFile = fs::path(fmt::format("{}/{}", unit_test::k_DataDir.view(), fixtureName));
   REQUIRE(fs::exists(inputFile));
 
-  const fs::path outputFile = fs::temp_directory_path() / fmt::format("{}_{}.h5", tempStem, MTRSIM_GET_PID());
+  const fs::path outputFile = fs::temp_directory_path() / fmt::format("{}_{}.h5", tempStem, CurrentProcessId());
   std::error_code removeErr;
   if(fs::exists(outputFile))
   {

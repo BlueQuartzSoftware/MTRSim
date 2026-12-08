@@ -38,7 +38,7 @@ public:
    * @return           PoleFigureData with stereographic coordinates and
    * intensities
    */
-  PoleFigureData fromODF(const ODFComponent& component, double degSpacing = 5.0);
+  static PoleFigureData FromODF(const ODFComponent& component, double degSpacing = 5.0);
 };
 
 } // namespace mtrsim

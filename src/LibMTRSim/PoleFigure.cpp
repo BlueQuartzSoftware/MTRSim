@@ -28,7 +28,7 @@ namespace mtrsim
 //
 // The degSpacing parameter must match the spacing used to compute the ODF.
 
-PoleFigureData PoleFigure::fromODF(const ODFComponent& component, double degSpacing)
+PoleFigureData PoleFigure::FromODF(const ODFComponent& component, double degSpacing)
 {
   const int nTotal = static_cast<int>(component.odf_val.size());
   if(nTotal < 1)

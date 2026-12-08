@@ -49,9 +49,9 @@ private:
     Eigen::VectorXd bp;
   };
 
-  ChlrdrResult chlrdr(const Eigen::MatrixXd& r, const Eigen::VectorXd& a, const Eigen::VectorXd& b) const;
+  static ChlrdrResult Chlrdr(const Eigen::MatrixXd& r, const Eigen::VectorXd& a, const Eigen::VectorXd& b);
 
-  double mvndns(int n, const Eigen::MatrixXd& ch, double ci, double dci, const Eigen::VectorXd& x, const Eigen::VectorXd& a, const Eigen::VectorXd& b) const;
+  static double Mvndns(int n, const Eigen::MatrixXd& ch, double ci, double dci, const Eigen::VectorXd& x, const Eigen::VectorXd& a, const Eigen::VectorXd& b);
 
   static double Phi(double z);
   static double PhiInv(double p);

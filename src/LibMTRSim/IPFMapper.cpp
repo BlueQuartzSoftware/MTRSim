@@ -293,7 +293,7 @@ void IPFMapper::writePNG(const Eigen::MatrixXd& spatialCoords, const Eigen::Vect
 
   auto sortedUnique = [&](const Eigen::VectorXd& v) -> std::vector<double> {
     std::vector<double> vals(v.data(), v.data() + v.size());
-    std::sort(vals.begin(), vals.end());
+    std::ranges::sort(vals);
     std::vector<double> unique;
     for(const double val : vals)
     {
@@ -321,7 +321,7 @@ void IPFMapper::writePNG(const Eigen::MatrixXd& spatialCoords, const Eigen::Vect
   std::vector<uint8_t> pixels(static_cast<std::size_t>(width * height * 3), 0u);
 
   auto findRank = [&](const std::vector<double>& sorted, double val) -> int {
-    const auto it = std::lower_bound(sorted.begin(), sorted.end(), val - tol);
+    const auto it = std::ranges::lower_bound(sorted, val - tol);
     return static_cast<int>(std::distance(sorted.begin(), it));
   };
 
@@ -333,7 +333,7 @@ void IPFMapper::writePNG(const Eigen::MatrixXd& spatialCoords, const Eigen::Vect
     {
       continue;
     }
-    const std::size_t px = static_cast<std::size_t>((row * width + col) * 3);
+    const std::size_t px = (static_cast<std::size_t>(row) * static_cast<std::size_t>(width) + static_cast<std::size_t>(col)) * 3;
     const std::size_t ci = static_cast<std::size_t>(i);
     pixels[px] = colors[ci].r;
     pixels[px + 1] = colors[ci].g;
@@ -416,7 +416,7 @@ void IPFMapper::writeIPFTriangleLegendMatLab(int imageDim, const std::string& ou
         cmap3 /= maxC;
       }
 
-      const std::size_t px = static_cast<std::size_t>((row * width + col) * 3);
+      const std::size_t px = (static_cast<std::size_t>(row) * static_cast<std::size_t>(width) + static_cast<std::size_t>(col)) * 3;
       pixels[px] = static_cast<uint8_t>(std::clamp(std::lround(cmap1 * 255.0), 0L, 255L));
       pixels[px + 1] = static_cast<uint8_t>(std::clamp(std::lround(cmap2 * 255.0), 0L, 255L));
       pixels[px + 2] = static_cast<uint8_t>(std::clamp(std::lround(cmap3 * 255.0), 0L, 255L));

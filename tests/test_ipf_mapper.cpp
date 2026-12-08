@@ -302,49 +302,44 @@ namespace
 // Build a small ODFComponent with a few non-zero bins.
 ODFComponent makeTinyODF()
 {
-  ODFCalculator calc;
   Eigen::VectorXd phi1(5), phi(5), phi2(5);
   phi1 << 0.3, 1.0, 2.0, 3.5, 5.0;
   phi << 0.2, 0.5, 0.8, 1.1, 1.4;
   phi2 << 0.6, 1.5, 2.5, 3.0, 4.5;
-  return calc.compute(phi1, phi, phi2);
+  return ODFCalculator::Compute(phi1, phi, phi2);
 }
 } // anonymous namespace
 
-TEST_CASE("PoleFigure::fromODF: returns non-empty data", "[polefigure]")
+TEST_CASE("PoleFigure::FromODF: returns non-empty data", "[polefigure]")
 {
-  PoleFigure pf;
   const ODFComponent odf = makeTinyODF();
-  const PoleFigureData pfd = pf.fromODF(odf);
+  const PoleFigureData pfd = PoleFigure::FromODF(odf);
 
   CHECK(pfd.x.size() > 0);
   CHECK(pfd.y.size() == pfd.x.size());
   CHECK(pfd.intensity.size() == pfd.x.size());
 }
 
-TEST_CASE("PoleFigure::fromODF: all intensities non-negative", "[polefigure]")
+TEST_CASE("PoleFigure::FromODF: all intensities non-negative", "[polefigure]")
 {
-  PoleFigure pf;
   const ODFComponent odf = makeTinyODF();
-  const PoleFigureData pfd = pf.fromODF(odf);
+  const PoleFigureData pfd = PoleFigure::FromODF(odf);
 
   CHECK((pfd.intensity.array() >= 0.0).all());
 }
 
-TEST_CASE("PoleFigure::fromODF: intensities normalised to sum ~= 1", "[polefigure]")
+TEST_CASE("PoleFigure::FromODF: intensities normalised to sum ~= 1", "[polefigure]")
 {
-  PoleFigure pf;
   const ODFComponent odf = makeTinyODF();
-  const PoleFigureData pfd = pf.fromODF(odf);
+  const PoleFigureData pfd = PoleFigure::FromODF(odf);
 
   CHECK(pfd.intensity.sum() == Approx(1.0).margin(1.0e-9));
 }
 
-TEST_CASE("PoleFigure::fromODF: stereographic coords are finite", "[polefigure]")
+TEST_CASE("PoleFigure::FromODF: stereographic coords are finite", "[polefigure]")
 {
-  PoleFigure pf;
   const ODFComponent odf = makeTinyODF();
-  const PoleFigureData pfd = pf.fromODF(odf);
+  const PoleFigureData pfd = PoleFigure::FromODF(odf);
 
   // All projected X, Y values should be finite (no NaN/Inf)
   for(int i = 0; i < pfd.x.size(); ++i)

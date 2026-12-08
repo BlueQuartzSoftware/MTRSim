@@ -301,8 +301,7 @@ Result<> ComputeODF::operator()()
   if(numVoxels == 0)
   {
     m_MessageHandler.sendInfoMessage("No input voxels — output ODF array left at all zeros.");
-    std::copy(masterValues.begin(), masterValues.end(), outStore.begin());
-    return {};
+    return outStore.copyFromBuffer(0, nonstd::span<const float64>(masterValues));
   }
 
   ParallelDataAlgorithm parallelAlgorithm;
@@ -369,9 +368,11 @@ Result<> ComputeODF::operator()()
                                                "contributed; copying values to output array.",
                                                selectedPhase, masterContributingCount));
 
-  // Bulk copy into the output Float64 store via iterators (matches the T2
-  // polish convention).
-  std::copy(masterValues.begin(), masterValues.end(), outStore.begin());
+  // Bulk copy into the output Float64 store.
+  if(Result<> copyResult = outStore.copyFromBuffer(0, nonstd::span<const float64>(masterValues)); copyResult.invalid())
+  {
+    return copyResult;
+  }
 
   // Surface per-voxel expansion failures (unknown crystal-structure code,
   // accumulator size mismatch) as a warning on the result so pipeline UIs can

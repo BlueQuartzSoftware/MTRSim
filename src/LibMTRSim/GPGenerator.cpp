@@ -101,7 +101,7 @@ Eigen::VectorXd GPGenerator::generate(double hx, double hy, double hz, const std
   // ── Apply z-direction Cholesky: u = W_1 * Rz ────────────────────────────
   // W_1 = reshape(z, nx*ny, nz)  — Map z as column-major (nx*ny) × nz
   // Each row w of W_1 is a 1×nz vector; w * Rz ~ N(0, Rz'Rz) = N(0, Gamma_z)
-  Eigen::Map<const Eigen::MatrixXd> w1(z.data(), nx * ny, nz);
+  Eigen::Map<const Eigen::MatrixXd> w1(z.data(), static_cast<Eigen::Index>(nx) * ny, nz);
   const Eigen::MatrixXd u = w1 * rz; // (nx*ny) × nz
 
   // ── Apply x and y Cholesky slice-by-slice ────────────────────────────────
@@ -119,7 +119,7 @@ Eigen::VectorXd GPGenerator::generate(double hx, double hy, double hz, const std
 
     // Store into output with MATLAB column-major ordering for a ny×nx×nz array:
     //   gp[k*(ny*nx) + ix*ny + iy]  =  x_k(iy, ix)
-    Eigen::Map<Eigen::MatrixXd>(gp.data() + static_cast<std::ptrdiff_t>(k) * (ny * nx), ny, nx) = xK;
+    Eigen::Map<Eigen::MatrixXd>(gp.data() + static_cast<std::ptrdiff_t>(k) * ny * nx, ny, nx) = xK;
   }
 
   return gp;
