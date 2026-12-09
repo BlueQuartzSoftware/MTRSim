@@ -39,10 +39,10 @@ TEST_CASE("ODFCalculator: output ODFComponent has correct sizes", "[odfcalculato
   const ODFComponent odf = ODFCalculator::Compute(phi1, phi, phi2);
 
   const int expected = 72 * 36 * 72; // = 186624
-  CHECK(odf.odfVal.size() == expected);
-  CHECK(odf.phi1Bins.size() == expected);
-  CHECK(odf.phiBins.size() == expected);
-  CHECK(odf.phi2Bins.size() == expected);
+  CHECK(odf.odf_val.size() == expected);
+  CHECK(odf.phi1_bins.size() == expected);
+  CHECK(odf.phi_bins.size() == expected);
+  CHECK(odf.phi2_bins.size() == expected);
 }
 
 TEST_CASE("ODFCalculator: odfVal is non-negative", "[odfcalculator]")
@@ -55,7 +55,7 @@ TEST_CASE("ODFCalculator: odfVal is non-negative", "[odfcalculator]")
 
   const ODFComponent odf = ODFCalculator::Compute(phi1, phi, phi2);
 
-  CHECK((odf.odfVal.array() >= 0.0).all());
+  CHECK((odf.odf_val.array() >= 0.0).all());
 }
 
 TEST_CASE("ODFCalculator: bin centres are within Euler-space range", "[odfcalculator]")
@@ -71,12 +71,12 @@ TEST_CASE("ODFCalculator: bin centres are within Euler-space range", "[odfcalcul
   const double twoPi = 2.0 * std::numbers::pi;
   const double piVal = std::numbers::pi;
 
-  CHECK((odf.phi1Bins.array() >= 0.0).all());
-  CHECK((odf.phi1Bins.array() <= twoPi).all());
-  CHECK((odf.phiBins.array() >= 0.0).all());
-  CHECK((odf.phiBins.array() <= piVal).all());
-  CHECK((odf.phi2Bins.array() >= 0.0).all());
-  CHECK((odf.phi2Bins.array() <= twoPi).all());
+  CHECK((odf.phi1_bins.array() >= 0.0).all());
+  CHECK((odf.phi1_bins.array() <= twoPi).all());
+  CHECK((odf.phi_bins.array() >= 0.0).all());
+  CHECK((odf.phi_bins.array() <= piVal).all());
+  CHECK((odf.phi2_bins.array() >= 0.0).all());
+  CHECK((odf.phi2_bins.array() <= twoPi).all());
 }
 
 TEST_CASE("ODFCalculator: sum of odfVal ≈ 1 for large grid", "[odfcalculator]")
@@ -99,7 +99,7 @@ TEST_CASE("ODFCalculator: sum of odfVal ≈ 1 for large grid", "[odfcalculator]"
 
   // Total weight of smoothing kernel per orientation = 0.332 + 6*0.448/6 +
   // 12*0.16/12 + 8*0.06/8 = 1.0
-  CHECK(odf.odfVal.sum() == Approx(1.0).margin(1e-9));
+  CHECK(odf.odf_val.sum() == Approx(1.0).margin(1e-9));
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -113,10 +113,10 @@ namespace
 ODFComponent makeUniformODF(int nBins, double binWidth)
 {
   ODFComponent c;
-  c.odfVal = Eigen::VectorXd::Ones(nBins) / static_cast<double>(nBins);
-  c.phi1Bins = Eigen::VectorXd::LinSpaced(nBins, 0.5 * binWidth, (nBins - 0.5) * binWidth);
-  c.phiBins = c.phi1Bins;
-  c.phi2Bins = c.phi1Bins;
+  c.odf_val = Eigen::VectorXd::Ones(nBins) / static_cast<double>(nBins);
+  c.phi1_bins = Eigen::VectorXd::LinSpaced(nBins, 0.5 * binWidth, (nBins - 0.5) * binWidth);
+  c.phi_bins = c.phi1_bins;
+  c.phi2_bins = c.phi1_bins;
   return c;
 }
 } // anonymous namespace
@@ -224,7 +224,7 @@ public:
 
 TEST_CASE("sampleN bails out promptly when observer cancels", "[odf_sampler]")
 {
-  mtrsim::ODFComponent uni = mtrsim::buildUniformODF(72, 36, 72);
+  mtrsim::ODFComponent uni = mtrsim::BuildUniformOdf(72, 36, 72);
   std::mt19937_64 rng(1);
   mtrsim::ODFSampler sampler{rng};
   ImmediateCancel cancel;

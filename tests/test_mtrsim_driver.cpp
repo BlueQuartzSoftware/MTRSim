@@ -30,40 +30,40 @@ private:
 };
 } // namespace
 
-TEST_CASE("buildUniformODF produces correct bin centres", "[mtrsim_driver]")
+TEST_CASE("BuildUniformOdf produces correct bin centres", "[mtrsim_driver]")
 {
-  const mtrsim::ODFComponent uni = mtrsim::buildUniformODF(72, 36, 72);
+  const mtrsim::ODFComponent uni = mtrsim::BuildUniformOdf(72, 36, 72);
 
-  REQUIRE(uni.odfVal.size() == 72 * 36 * 72);
-  REQUIRE(uni.phi1Bins.size() == 72 * 36 * 72);
+  REQUIRE(uni.odf_val.size() == 72 * 36 * 72);
+  REQUIRE(uni.phi1_bins.size() == 72 * 36 * 72);
 
   // Uniform mass: every bin equal, sums to 1.
-  REQUIRE(uni.odfVal.sum() == Approx(1.0));
-  REQUIRE(uni.odfVal[0] == Approx(1.0 / (72.0 * 36.0 * 72.0)));
+  REQUIRE(uni.odf_val.sum() == Approx(1.0));
+  REQUIRE(uni.odf_val[0] == Approx(1.0 / (72.0 * 36.0 * 72.0)));
 
   // First bin centre: i1=iPHI=i2=0 -> all 0.5 * step.
-  REQUIRE(uni.phi1Bins[0] == Approx(0.5 * 2.0 * std::numbers::pi / 72.0));
-  REQUIRE(uni.phiBins[0] == Approx(0.5 * std::numbers::pi / 36.0));
-  REQUIRE(uni.phi2Bins[0] == Approx(0.5 * 2.0 * std::numbers::pi / 72.0));
+  REQUIRE(uni.phi1_bins[0] == Approx(0.5 * 2.0 * std::numbers::pi / 72.0));
+  REQUIRE(uni.phi_bins[0] == Approx(0.5 * std::numbers::pi / 36.0));
+  REQUIRE(uni.phi2_bins[0] == Approx(0.5 * 2.0 * std::numbers::pi / 72.0));
 }
 
-TEST_CASE("gridToODFComponent derives bin centres in radians and normalizes", "[mtrsim_driver]")
+TEST_CASE("GridToOdfComponent derives bin centres in radians and normalizes", "[mtrsim_driver]")
 {
   const int n1 = 72, nPHI = 36, n2 = 72;
   std::vector<double> values(n1 * nPHI * n2, 2.0); // unnormalized constant
 
-  const mtrsim::ODFComponent c = mtrsim::gridToODFComponent(values, n1, nPHI, n2, 5.0, 5.0, 5.0);
+  const mtrsim::ODFComponent c = mtrsim::GridToOdfComponent(values, n1, nPHI, n2, 5.0, 5.0, 5.0);
 
-  REQUIRE(c.odfVal.size() == n1 * nPHI * n2);
-  REQUIRE(c.odfVal.sum() == Approx(1.0)); // normalized
+  REQUIRE(c.odf_val.size() == n1 * nPHI * n2);
+  REQUIRE(c.odf_val.sum() == Approx(1.0)); // normalized
   // 5 deg step -> first bin centre 2.5 deg in radians.
   const double deg2rad = std::numbers::pi / 180.0;
-  REQUIRE(c.phi1Bins[0] == Approx(2.5 * deg2rad));
-  REQUIRE(c.phiBins[0] == Approx(2.5 * deg2rad));
-  REQUIRE(c.phi2Bins[0] == Approx(2.5 * deg2rad));
+  REQUIRE(c.phi1_bins[0] == Approx(2.5 * deg2rad));
+  REQUIRE(c.phi_bins[0] == Approx(2.5 * deg2rad));
+  REQUIRE(c.phi2_bins[0] == Approx(2.5 * deg2rad));
 }
 
-TEST_CASE("remapSimToZYX moves y-fastest data to x-fastest layout", "[mtrsim_driver]")
+TEST_CASE("RemapSimToZyx moves y-fastest data to x-fastest layout", "[mtrsim_driver]")
 {
   // 2x3x2 grid (nx=2, ny=3, nz=2). Fill sim-order vector with its own index.
   const int nx = 2, ny = 3, nz = 2;
@@ -73,7 +73,7 @@ TEST_CASE("remapSimToZYX moves y-fastest data to x-fastest layout", "[mtrsim_dri
     in[i] = i;
   }
 
-  const std::vector<int> out = mtrsim::remapSimToZYX(in, nx, ny, nz);
+  const std::vector<int> out = mtrsim::RemapSimToZyx(in, nx, ny, nz);
 
   // Spot-check: SIMPLNX (ix=1, iy=0, iz=0) -> kNx = 1.
   //   source sim index = iz*(nx*ny) + ix*ny + iy = 0 + 1*3 + 0 = 3.
@@ -91,35 +91,35 @@ TEST_CASE("remapSimToZYX moves y-fastest data to x-fastest layout", "[mtrsim_dri
   REQUIRE(out.size() == in.size());
 }
 
-TEST_CASE("simulateMTR reproduces target volume fractions (statistical)", "[mtrsim_driver][statistical]")
+TEST_CASE("SimulateMtr reproduces target volume fractions (statistical)", "[mtrsim_driver][statistical]")
 {
   mtrsim::SimulationParams params;
-  params.xLen = 6.0;
-  params.yLen = 6.0;
-  params.zLen = 0.0;
+  params.x_len = 6.0;
+  params.y_len = 6.0;
+  params.z_len = 0.0;
   params.dx = 0.02;
   params.dy = 0.02;
   params.dz = 0.02;
-  params.volumeFractions = {0.30, 0.35, 0.35};
-  params.thetaList = {{0.10, 0.45, 0.10}, {0.08, 0.37, 0.08}};
+  params.volume_fractions = {0.30, 0.35, 0.35};
+  params.theta_list = {{0.10, 0.45, 0.10}, {0.08, 0.37, 0.08}};
   params.seed = 42;
 
-  std::vector<mtrsim::ODFComponent> comps = {mtrsim::buildUniformODF(72, 36, 72), mtrsim::buildUniformODF(72, 36, 72), mtrsim::buildUniformODF(72, 36, 72)};
+  std::vector<mtrsim::ODFComponent> comps = {mtrsim::BuildUniformOdf(72, 36, 72), mtrsim::BuildUniformOdf(72, 36, 72), mtrsim::BuildUniformOdf(72, 36, 72)};
 
   std::mt19937_64 rng(params.seed);
-  const mtrsim::MTRSimResult r = mtrsim::simulateMTR(params, comps, rng, 72, 36, 72);
+  const mtrsim::MTRSimResult r = mtrsim::SimulateMtr(params, comps, rng, 72, 36, 72);
 
   const int N = r.nx * r.ny * r.nz;
-  REQUIRE(static_cast<int>(r.mtrIndex.size()) == N);
+  REQUIRE(static_cast<int>(r.mtr_index.size()) == N);
 
-  for(int v : r.mtrIndex)
+  for(int v : r.mtr_index)
   {
     REQUIRE(v >= 1);
     REQUIRE(v <= 3);
   }
 
   std::array<int, 3> counts{0, 0, 0};
-  for(int v : r.mtrIndex)
+  for(int v : r.mtr_index)
   {
     counts[static_cast<std::size_t>(v - 1)]++;
   }
@@ -148,40 +148,40 @@ TEST_CASE("simulateMTR reproduces target volume fractions (statistical)", "[mtrs
   }
 }
 
-TEST_CASE("simulateMTR cancels early when observer requests it", "[mtrsim_driver]")
+TEST_CASE("SimulateMtr cancels early when observer requests it", "[mtrsim_driver]")
 {
   mtrsim::SimulationParams params;
-  params.xLen = 6.0;
-  params.yLen = 6.0;
-  params.zLen = 0.0;
+  params.x_len = 6.0;
+  params.y_len = 6.0;
+  params.z_len = 0.0;
   params.dx = 0.02;
   params.dy = 0.02;
   params.dz = 0.02;
-  params.volumeFractions = {0.30, 0.35, 0.35};
-  params.thetaList = {{0.10, 0.45, 0.10}, {0.08, 0.37, 0.08}};
+  params.volume_fractions = {0.30, 0.35, 0.35};
+  params.theta_list = {{0.10, 0.45, 0.10}, {0.08, 0.37, 0.08}};
   params.seed = 42;
-  std::vector<mtrsim::ODFComponent> comps = {mtrsim::buildUniformODF(72, 36, 72), mtrsim::buildUniformODF(72, 36, 72), mtrsim::buildUniformODF(72, 36, 72)};
+  std::vector<mtrsim::ODFComponent> comps = {mtrsim::BuildUniformOdf(72, 36, 72), mtrsim::BuildUniformOdf(72, 36, 72), mtrsim::BuildUniformOdf(72, 36, 72)};
   std::mt19937_64 rng(params.seed);
   CancelAfterObserver obs(1); // cancel at the first progress checkpoint
-  const mtrsim::MTRSimResult r = mtrsim::simulateMTR(params, comps, rng, 72, 36, 72, &obs);
+  const mtrsim::MTRSimResult r = mtrsim::SimulateMtr(params, comps, rng, 72, 36, 72, &obs);
   REQUIRE(r.cancelled);
-  REQUIRE(r.mtrIndex.empty());
+  REQUIRE(r.mtr_index.empty());
 }
 
-TEST_CASE("simulateMTR with nullptr observer is unaffected", "[mtrsim_driver]")
+TEST_CASE("SimulateMtr with nullptr observer is unaffected", "[mtrsim_driver]")
 {
   mtrsim::SimulationParams params;
-  params.xLen = 2.0;
-  params.yLen = 2.0;
-  params.zLen = 0.0;
+  params.x_len = 2.0;
+  params.y_len = 2.0;
+  params.z_len = 0.0;
   params.dx = 0.02;
   params.dy = 0.02;
   params.dz = 0.02;
-  params.volumeFractions = {0.30, 0.35, 0.35};
-  params.thetaList = {{0.10, 0.45, 0.10}, {0.08, 0.37, 0.08}};
-  std::vector<mtrsim::ODFComponent> comps = {mtrsim::buildUniformODF(72, 36, 72), mtrsim::buildUniformODF(72, 36, 72), mtrsim::buildUniformODF(72, 36, 72)};
+  params.volume_fractions = {0.30, 0.35, 0.35};
+  params.theta_list = {{0.10, 0.45, 0.10}, {0.08, 0.37, 0.08}};
+  std::vector<mtrsim::ODFComponent> comps = {mtrsim::BuildUniformOdf(72, 36, 72), mtrsim::BuildUniformOdf(72, 36, 72), mtrsim::BuildUniformOdf(72, 36, 72)};
   std::mt19937_64 rng(7);
-  const mtrsim::MTRSimResult r = mtrsim::simulateMTR(params, comps, rng, 72, 36, 72);
+  const mtrsim::MTRSimResult r = mtrsim::SimulateMtr(params, comps, rng, 72, 36, 72);
   REQUIRE_FALSE(r.cancelled);
-  REQUIRE_FALSE(r.mtrIndex.empty());
+  REQUIRE_FALSE(r.mtr_index.empty());
 }
