@@ -70,11 +70,13 @@ endif()
 
 
 # ------------------------------------------------------------------------------
-# Is the OrientationAnalysis Plugin enabled [DEFAULT=ON]
+# Build EbsdLib and H5Support from local source directories [DEFAULT=ON].
+# When OFF, the vcpkg "ebsd" feature supplies them instead.
 # ------------------------------------------------------------------------------
 option(MTRSIM_USE_LOCAL_EBSD_LIB "Use a local EbsdLib source directory" ON)
 if(NOT MTRSIM_USE_LOCAL_EBSD_LIB)
-  enable_vcpkg_manifest_feature(TEST_VAR MTRSIM_USE_LOCAL_EBSD_LIB FEATURE "ebsd")
+  set(MTRSIM_USE_VCPKG_EBSD_LIB ON)
+  enable_vcpkg_manifest_feature(TEST_VAR MTRSIM_USE_VCPKG_EBSD_LIB FEATURE "ebsd")
 endif()
 
 # ------------------------------------------------------------------------------
