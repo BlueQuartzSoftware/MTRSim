@@ -168,7 +168,7 @@ PYBIND11_MODULE(mtrsim, m)
             return result;
           },
           // setter: numpy uint8 → Eigen::VectorX<bool>
-          [](EBSDData& self, py::array_t<uint8_t> arr) {
+          [](EBSDData& self, const py::array_t<uint8_t>& arr) {
             auto buf = arr.unchecked<1>();
             self.is_mtr.resize(buf.shape(0));
             for(py::ssize_t i = 0; i < buf.shape(0); ++i)
