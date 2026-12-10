@@ -109,23 +109,23 @@ TEST_CASE("AssignmentRule::selectThresholds: 3-component fractions sum to 1", "[
   const std::vector<double> P = {0.30, 0.35, 0.35};
   const auto thresholds = ar.selectThresholds(P);
 
-  CHECK(thresholds.numGaussians == 2);
-  CHECK(thresholds.minThresholds.rows() == 3);
-  CHECK(thresholds.maxThresholds.rows() == 3);
-  CHECK(thresholds.minThresholds.cols() == 2);
-  CHECK(thresholds.maxThresholds.cols() == 2);
+  CHECK(thresholds.num_gaussians == 2);
+  CHECK(thresholds.min_thresholds.rows() == 3);
+  CHECK(thresholds.max_thresholds.rows() == 3);
+  CHECK(thresholds.min_thresholds.cols() == 2);
+  CHECK(thresholds.max_thresholds.cols() == 2);
 
   // Thresholds should be finite for the bisected dimensions
   // Component 0: max_thresholds(0,0) should be a finite quantile
-  CHECK(std::isfinite(thresholds.maxThresholds(0, 0)));
+  CHECK(std::isfinite(thresholds.max_thresholds(0, 0)));
   // Component 1: max_thresholds(1,1) should be a finite quantile
-  CHECK(std::isfinite(thresholds.maxThresholds(1, 1)));
+  CHECK(std::isfinite(thresholds.max_thresholds(1, 1)));
   // Component 2 (last): max_thresholds(2,*) = +inf
-  CHECK(thresholds.maxThresholds(2, 0) == std::numeric_limits<double>::infinity());
-  CHECK(thresholds.maxThresholds(2, 1) == std::numeric_limits<double>::infinity());
+  CHECK(thresholds.max_thresholds(2, 0) == std::numeric_limits<double>::infinity());
+  CHECK(thresholds.max_thresholds(2, 1) == std::numeric_limits<double>::infinity());
 }
 
-TEST_CASE("AssignmentRule::evaluate: 2 Gaussians, simple box assignment", "[assignmentrule]")
+TEST_CASE("AssignmentRule::Evaluate: 2 Gaussians, simple box assignment", "[assignmentrule]")
 {
   // With 3 components and 2 Gaussians, manually construct thresholds and verify
   // evaluate. Component 1: z1 < 0,   z2 in (-inf, +inf) → region where z1 < 0
@@ -133,23 +133,23 @@ TEST_CASE("AssignmentRule::evaluate: 2 Gaussians, simple box assignment", "[assi
   // deterministic testing.
 
   AssignmentRuleThresholds thresholds;
-  thresholds.numGaussians = 2;
-  thresholds.minThresholds.resize(3, 2);
-  thresholds.maxThresholds.resize(3, 2);
+  thresholds.num_gaussians = 2;
+  thresholds.min_thresholds.resize(3, 2);
+  thresholds.max_thresholds.resize(3, 2);
 
   const double inf = std::numeric_limits<double>::infinity();
 
   // Component 0: z1 in (-inf, 0), z2 in (-inf, +inf)
-  thresholds.minThresholds.row(0) << -inf, -inf;
-  thresholds.maxThresholds.row(0) << 0.0, inf;
+  thresholds.min_thresholds.row(0) << -inf, -inf;
+  thresholds.max_thresholds.row(0) << 0.0, inf;
 
   // Component 1: z1 in [0, +inf), z2 in (-inf, 0)
-  thresholds.minThresholds.row(1) << 0.0, -inf;
-  thresholds.maxThresholds.row(1) << inf, 0.0;
+  thresholds.min_thresholds.row(1) << 0.0, -inf;
+  thresholds.max_thresholds.row(1) << inf, 0.0;
 
   // Component 2: z1 in [0, +inf), z2 in [0, +inf)
-  thresholds.minThresholds.row(2) << 0.0, 0.0;
-  thresholds.maxThresholds.row(2) << inf, inf;
+  thresholds.min_thresholds.row(2) << 0.0, 0.0;
+  thresholds.max_thresholds.row(2) << inf, inf;
 
   // Z matrix: 4 test voxels
   Eigen::MatrixXd z(4, 2);
@@ -158,9 +158,7 @@ TEST_CASE("AssignmentRule::evaluate: 2 Gaussians, simple box assignment", "[assi
       1.0, 1.0,   // z1>=0, z2>=0 → comp 2 (1-based: 3)
       -0.5, -0.5; // z1<0 → comp 0 (1-based: 1)
 
-  std::mt19937_64 rng(0);
-  AssignmentRule ar(rng);
-  const Eigen::VectorXi assignments = ar.evaluate(z, thresholds);
+  const Eigen::VectorXi assignments = AssignmentRule::Evaluate(z, thresholds);
 
   CHECK(assignments(0) == 1);
   CHECK(assignments(1) == 2);
@@ -193,7 +191,7 @@ TEST_CASE("AssignmentRule: end-to-end volume fractions are approximately recover
     }
   }
 
-  const Eigen::VectorXi assignments = ar.evaluate(z, thresholds);
+  const Eigen::VectorXi assignments = AssignmentRule::Evaluate(z, thresholds);
 
   // Count each component
   Eigen::VectorXd empirical = Eigen::VectorXd::Zero(numComponents);

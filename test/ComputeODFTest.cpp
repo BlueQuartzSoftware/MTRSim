@@ -586,10 +586,10 @@ TEST_CASE("MTRSim::ComputeODFFilter: Preflight populates updatedValues", "[MTRSi
 
   REQUIRE(!preflightResult.output_values.empty());
 
-  const bool foundBinSize = std::any_of(preflightResult.output_values.begin(), preflightResult.output_values.end(), [](const IFilter::PreflightValue& v) { return v.name == "Bin Size [deg]"; });
+  const bool foundBinSize = std::ranges::any_of(preflightResult.output_values, [](const IFilter::PreflightValue& v) { return v.name == "Bin Size [deg]"; });
   REQUIRE(foundBinSize);
 
-  const bool foundBins = std::any_of(preflightResult.output_values.begin(), preflightResult.output_values.end(), [](const IFilter::PreflightValue& v) { return v.name == "Bins (phi1 x PHI x phi2)"; });
+  const bool foundBins = std::ranges::any_of(preflightResult.output_values, [](const IFilter::PreflightValue& v) { return v.name == "Bins (phi1 x PHI x phi2)"; });
   REQUIRE(foundBins);
 }
 
@@ -1007,7 +1007,7 @@ TEST_CASE("MTRSim::ComputeODFFilter: Append mode preflight reports derived bin s
   auto preflightResult = filter.preflight(inputs.data_structure, appendArgs);
   SIMPLNX_RESULT_REQUIRE_VALID(preflightResult.output_actions);
 
-  const auto it = std::find_if(preflightResult.output_values.begin(), preflightResult.output_values.end(), [](const IFilter::PreflightValue& v) { return v.name == "Bin Size [deg]"; });
+  const auto it = std::ranges::find_if(preflightResult.output_values, [](const IFilter::PreflightValue& v) { return v.name == "Bin Size [deg]"; });
   REQUIRE(it != preflightResult.output_values.end());
   // Derived bin size should be 2.5, NOT 999.0.
   REQUIRE(it->value.find("2.5") != std::string::npos);
@@ -1016,7 +1016,7 @@ TEST_CASE("MTRSim::ComputeODFFilter: Append mode preflight reports derived bin s
 
 TEST_CASE("MTRSim::ComputeODFFilter: Unknown selected crystal code is rejected", "[MTRSim][ComputeODFFilter]")
 {
-  EbsdInputs inputs = BuildSyntheticEbsd({{{10.0f, 20.0f, 30.0f}}}, {1}, /*crystalCode=*/999u);
+  EbsdInputs inputs = BuildSyntheticEbsd({{{10.0f, 20.0f, 30.0f}}}, {1}, /*crystalCodeForPhase1=*/999u);
   Arguments args = MakeBaseArgs(inputs, /*applySmoothing=*/false, /*binSizeDeg=*/5.0f);
 
   ComputeODFFilter filter;

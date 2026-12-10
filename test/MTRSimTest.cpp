@@ -169,7 +169,7 @@ TEST_CASE("MTRSim::MTRSimFilter: Execute wires simulation to output arrays", "[M
   auto executeResult = filter.execute(dataStructure, args, nullptr, handler);
   SIMPLNX_RESULT_REQUIRE_VALID(executeResult.result);
 
-  const auto progressMessage = std::find_if(messages.cbegin(), messages.cend(), [](const IFilter::Message& message) { return message.type == IFilter::Message::Type::Progress; });
+  const auto progressMessage = std::ranges::find_if(messages, [](const IFilter::Message& message) { return message.type == IFilter::Message::Type::Progress; });
   REQUIRE(progressMessage != messages.cend());
   REQUIRE(progressMessage->progress >= 0);
   REQUIRE(progressMessage->progress <= 100);
@@ -180,7 +180,7 @@ TEST_CASE("MTRSim::MTRSimFilter: Execute wires simulation to output arrays", "[M
   CHECK(dataStructure.getDataRefAs<ImageGeom>(outGeomPath).getUnits() == IGeometry::LengthUnit::Micrometer);
 
   const DataPath cellAm = outGeomPath.createChildPath("Cell Data");
-  const usize expectedTuples = 100 * 100;
+  const usize expectedTuples = 100ULL * 100;
 
   // MTRIds: Int32, 1 component, 10000 tuples.
   auto& mtrIds = dataStructure.getDataRefAs<Int32ArrayType>(cellAm.createChildPath("MTRIds"));
@@ -307,7 +307,7 @@ TEST_CASE("MTRSim::MTRSimFilter: Execute with polar coloring ON fills Polar "
   SIMPLNX_RESULT_REQUIRE_VALID(executeResult.result);
 
   const DataPath cellAm = DataPath({"MTR Microstructure"}).createChildPath("Cell Data");
-  constexpr usize k_ExpectedTuples = 100 * 100;
+  constexpr usize k_ExpectedTuples = 100ULL * 100;
 
   auto& rgb = dataStructure.getDataRefAs<UInt8ArrayType>(cellAm.createChildPath("Polar Colors"));
   REQUIRE(rgb.getNumberOfComponents() == 3);

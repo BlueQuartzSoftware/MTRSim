@@ -26,7 +26,7 @@ PGRFSimulation::PGRFSimulation(std::mt19937_64& rng)
 //   1. Derive grid dimensions from params.
 //   2. Select Gaussian thresholds (AssignmentRule::selectThresholds).
 //   3. For each latent Gaussian field, call GPGenerator::generate.
-//   4. Classify every voxel (AssignmentRule::evaluate).
+//   4. Classify every voxel (AssignmentRule::Evaluate).
 //
 // The correlation model is exponential and anisotropic (non-periodic), matching
 // the hardcoded MATLAB settings:
@@ -104,7 +104,7 @@ PGRFResult PGRFSimulation::run(const SimulationParams& params, ISimulationObserv
   {
     observer->info("PGRFSimulation: applying assignment rule...");
   }
-  const Eigen::VectorXi mtrIndex = ar.evaluate(zAll, thresholds);
+  const Eigen::VectorXi mtrIndex = AssignmentRule::Evaluate(zAll, thresholds);
 
   // Log empirical volume fractions for verification
   for(int j = 1; j <= numComponents; ++j)

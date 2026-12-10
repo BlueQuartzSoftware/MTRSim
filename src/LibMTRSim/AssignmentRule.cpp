@@ -167,7 +167,7 @@ AssignmentRuleThresholds AssignmentRule::selectThresholds(const std::vector<doub
 // conditions is violated. The assignment is the maximum surviving component
 // index (1-based, matching MATLAB).
 
-Eigen::VectorXi AssignmentRule::evaluate(const Eigen::MatrixXd& z, const AssignmentRuleThresholds& thresholds) const
+Eigen::VectorXi AssignmentRule::Evaluate(const Eigen::MatrixXd& z, const AssignmentRuleThresholds& thresholds)
 {
   const int n = static_cast<int>(z.rows());
   const int numGaussians = static_cast<int>(z.cols());
@@ -201,7 +201,7 @@ Eigen::VectorXi AssignmentRule::evaluate(const Eigen::MatrixXd& z, const Assignm
 
     // Assignment = maximum surviving component (matches MATLAB:
     // max(component_list))
-    assignments(i) = *std::max_element(componentList.begin(), componentList.end());
+    assignments(i) = *std::ranges::max_element(componentList);
   }
 
   return assignments;

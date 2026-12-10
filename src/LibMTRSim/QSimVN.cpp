@@ -126,7 +126,7 @@ double QSimVN::PhiInv(double p)
 // The correct expression is "bi = (bp(i) - s)/cii" (uses the accumulated
 // inner product s).  The C++ port uses the correct formula.
 
-QSimVN::ChlrdrResult QSimVN::chlrdr(const Eigen::MatrixXd& r, const Eigen::VectorXd& a, const Eigen::VectorXd& b) const
+QSimVN::ChlrdrResult QSimVN::Chlrdr(const Eigen::MatrixXd& r, const Eigen::VectorXd& a, const Eigen::VectorXd& b)
 {
   const double ep = 1e-10;
   const int n = static_cast<int>(r.rows());
@@ -273,7 +273,7 @@ QSimVN::ChlrdrResult QSimVN::chlrdr(const Eigen::MatrixXd& r, const Eigen::Vecto
 // mvndns — inner integrand density evaluation.
 // Port of nested function mvndns() in qsimvn.m.
 
-double QSimVN::mvndns(int n, const Eigen::MatrixXd& ch, double ci, double dci, const Eigen::VectorXd& x, const Eigen::VectorXd& a, const Eigen::VectorXd& b) const
+double QSimVN::Mvndns(int n, const Eigen::MatrixXd& ch, double ci, double dci, const Eigen::VectorXd& x, const Eigen::VectorXd& a, const Eigen::VectorXd& b)
 {
   const double cn = 37.5;
   Eigen::VectorXd y = Eigen::VectorXd::Zero(n - 1);
@@ -328,7 +328,7 @@ double QSimVN::mvndns(int n, const Eigen::MatrixXd& ch, double ci, double dci, c
 std::pair<double, double> QSimVN::compute(int m, const Eigen::MatrixXd& r, const Eigen::VectorXd& a, const Eigen::VectorXd& b)
 {
   const int n = static_cast<int>(r.rows());
-  auto [ch, as, bs] = chlrdr(r, a, b);
+  auto [ch, as, bs] = Chlrdr(r, a, b);
 
   // Initialise ci, dci from the first dimension
   const double ct0 = ch(0, 0);
@@ -393,7 +393,7 @@ std::pair<double, double> QSimVN::compute(int m, const Eigen::MatrixXd& r, const
         x(idx) = std::abs(2.0 * val - 1.0);
       }
 
-      const double vp = mvndns(n, ch, ci, dci, x, as, bs);
+      const double vp = Mvndns(n, ch, ci, dci, x, as, bs);
       vi += (vp - vi) / static_cast<double>(j);
     }
 

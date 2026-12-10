@@ -168,7 +168,7 @@ PYBIND11_MODULE(mtrsim, m)
             return result;
           },
           // setter: numpy uint8 → Eigen::VectorX<bool>
-          [](EBSDData& self, py::array_t<uint8_t> arr) {
+          [](EBSDData& self, const py::array_t<uint8_t>& arr) {
             auto buf = arr.unchecked<1>();
             self.is_mtr.resize(buf.shape(0));
             for(py::ssize_t i = 0; i < buf.shape(0); ++i)
@@ -203,7 +203,7 @@ PYBIND11_MODULE(mtrsim, m)
       .def("select_thresholds", &AssignmentRule::selectThresholds, "volume_fractions"_a,
            "Determine Gaussian thresholds yielding the requested volume "
            "fractions.")
-      .def("evaluate", &AssignmentRule::evaluate, "z"_a, "thresholds"_a, "Classify each voxel; returns 1-based component indices, length N.");
+      .def_static("evaluate", &AssignmentRule::Evaluate, "z"_a, "thresholds"_a, "Classify each voxel; returns 1-based component indices, length N.");
 
   // -------------------------------------------------------------------------
   // QSimVN
@@ -233,9 +233,9 @@ PYBIND11_MODULE(mtrsim, m)
   // -------------------------------------------------------------------------
   py::class_<ODFCalculator>(m, "ODFCalculator", "Computes a discrete ODF histogram from Euler angles.")
       .def(py::init<>())
-      .def("compute", &ODFCalculator::compute, "phi1"_a, "phi"_a, "phi2"_a, "deg_spacing"_a = 5.0,
-           "Compute ODFComponent from orientation arrays [rad]. deg_spacing "
-           "controls bin width.");
+      .def_static("compute", &ODFCalculator::Compute, "phi1"_a, "phi"_a, "phi2"_a, "deg_spacing"_a = 5.0,
+                  "Compute ODFComponent from orientation arrays [rad]. deg_spacing "
+                  "controls bin width.");
 
   // -------------------------------------------------------------------------
   // CrystalSymmetry binding intentionally removed — symmetry expansion now
@@ -282,16 +282,16 @@ PYBIND11_MODULE(mtrsim, m)
   // -------------------------------------------------------------------------
   py::class_<PoleFigure>(m, "PoleFigure", "Converts a discrete ODF to stereographic pole figure data.")
       .def(py::init<>())
-      .def("from_odf", &PoleFigure::fromODF, "component"_a, "deg_spacing"_a = 5.0,
-           "Returns PoleFigureData with stereographic (x, y) and intensity "
-           "arrays.");
+      .def_static("from_odf", &PoleFigure::FromODF, "component"_a, "deg_spacing"_a = 5.0,
+                  "Returns PoleFigureData with stereographic (x, y) and intensity "
+                  "arrays.");
 
   // -------------------------------------------------------------------------
   // MTRDataLoader
   // -------------------------------------------------------------------------
   py::class_<MTRDataLoader>(m, "MTRDataLoader", "Loads experimental EBSD data from a directory of CSV files.")
       .def(py::init<>())
-      .def("load", &MTRDataLoader::load, "directory_path"_a,
-           "Load EulerAngles.csv, X/Y_Position.csv, ParentIds.csv, "
-           "BoolMTR.csv. Returns EBSDData.");
+      .def_static("load", &MTRDataLoader::Load, "directory_path"_a,
+                  "Load EulerAngles.csv, X/Y_Position.csv, ParentIds.csv, "
+                  "BoolMTR.csv. Returns EBSDData.");
 }

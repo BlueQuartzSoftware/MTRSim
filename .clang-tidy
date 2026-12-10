@@ -17,25 +17,16 @@
 #   performance-enum-size                          : FILE COMPATIBILITY. Changing an enum's underlying type can
 #                                                   change what is written to .dream3d/HDF5 files.
 #   misc-no-recursion                              : DataStructure/group traversal is naturally recursive and bounded.
-# nxcleanup P2a check bugprone-argument-comment
 # nxcleanup P4 check bugprone-chained-comparison
-# nxcleanup P4 check bugprone-implicit-widening-of-multiplication-result
-# nxcleanup P4 check bugprone-misplaced-widening-cast
 # nxcleanup P4 check bugprone-narrowing-conversions
-# nxcleanup P4 check bugprone-unused-local-non-trivial-variable
 # nxcleanup P4 check clang-analyzer-optin.performance.Padding
 # nxcleanup P4 check cppcoreguidelines-avoid-c-arrays
 # nxcleanup P4 check cppcoreguidelines-avoid-do-while
-# nxcleanup P1 check cppcoreguidelines-macro-usage
 # nxcleanup P4 check cppcoreguidelines-narrowing-conversions
 # nxcleanup P4 check cppcoreguidelines-pro-bounds-array-to-pointer-decay
 # nxcleanup P4 check cppcoreguidelines-special-member-functions
 # nxcleanup P4 check modernize-avoid-c-arrays
-# nxcleanup P2b check modernize-return-braced-init-list
-# nxcleanup P2c check modernize-use-ranges
-# nxcleanup P2b check performance-unnecessary-value-param
 # nxcleanup P4 check readability-avoid-nested-conditional-operator
-# nxcleanup P2b check readability-convert-member-functions-to-static
 # nxcleanup P4 check readability-identifier-length
 # nxcleanup P3 naming-kind Variable
 # nxcleanup disabled-by-decision misc-const-correctness: Maintainer decision (2026-11-26) to keep this check off until reconsidered. Adding const to returned or moved locals can turn moves into copies.
@@ -50,7 +41,7 @@ Checks: -abseil-*, bugprone-*, -bugprone-easily-swappable-parameters, -boost-*, 
   -modernize-use-nodiscard, -modernize-use-auto, -mpi-*, -objc-*, -openmp-*, performance-*,
   -performance-enum-size, -portability-*, readability-*, -readability-function-cognitive-complexity,
   -readability-function-size, -readability-math-missing-parentheses, -readability-uppercase-literal-suffix,
-  -readability-magic-numbers,-bugprone-argument-comment,-bugprone-chained-comparison,-bugprone-implicit-widening-of-multiplication-result,-bugprone-misplaced-widening-cast,-bugprone-narrowing-conversions,-bugprone-unused-local-non-trivial-variable,-clang-analyzer-optin.performance.Padding,-cppcoreguidelines-avoid-c-arrays,-cppcoreguidelines-avoid-do-while,-cppcoreguidelines-macro-usage,-cppcoreguidelines-narrowing-conversions,-cppcoreguidelines-pro-bounds-array-to-pointer-decay,-cppcoreguidelines-special-member-functions,-modernize-avoid-c-arrays,-modernize-return-braced-init-list,-modernize-use-ranges,-performance-unnecessary-value-param,-readability-avoid-nested-conditional-operator,-readability-convert-member-functions-to-static,-readability-identifier-length,-misc-const-correctness,-misc-include-cleaner
+  -readability-magic-numbers,-bugprone-chained-comparison,-bugprone-narrowing-conversions,-clang-analyzer-optin.performance.Padding,-cppcoreguidelines-avoid-c-arrays,-cppcoreguidelines-avoid-do-while,-cppcoreguidelines-narrowing-conversions,-cppcoreguidelines-pro-bounds-array-to-pointer-decay,-cppcoreguidelines-special-member-functions,-modernize-avoid-c-arrays,-readability-avoid-nested-conditional-operator,-readability-identifier-length,-misc-const-correctness,-misc-include-cleaner
 WarningsAsErrors: '*'
 HeaderFilterRegex: .*/MTRSim/(src|test|tests|wrapping|cmake)/.*\.(h|hpp)$
 ExcludeHeaderFilterRegex: .*/3rd[Pp]arty/.*

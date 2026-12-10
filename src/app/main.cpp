@@ -92,17 +92,17 @@ std::vector<mtrsim::ODFComponent> loadODFComponents(const std::string& hdfPath)
     auto phi2Vec = readH5Vector(fileId, prefix + "/phi2_bins");
 
     mtrsim::ODFComponent comp;
-    comp.odfVal = Eigen::Map<Eigen::VectorXd>(odfVec.data(), static_cast<Eigen::Index>(odfVec.size()));
-    comp.phi1Bins = Eigen::Map<Eigen::VectorXd>(phi1Vec.data(), static_cast<Eigen::Index>(phi1Vec.size()));
-    comp.phiBins = Eigen::Map<Eigen::VectorXd>(phiVec.data(), static_cast<Eigen::Index>(phiVec.size()));
-    comp.phi2Bins = Eigen::Map<Eigen::VectorXd>(phi2Vec.data(), static_cast<Eigen::Index>(phi2Vec.size()));
+    comp.odf_val = Eigen::Map<Eigen::VectorXd>(odfVec.data(), static_cast<Eigen::Index>(odfVec.size()));
+    comp.phi1_bins = Eigen::Map<Eigen::VectorXd>(phi1Vec.data(), static_cast<Eigen::Index>(phi1Vec.size()));
+    comp.phi_bins = Eigen::Map<Eigen::VectorXd>(phiVec.data(), static_cast<Eigen::Index>(phiVec.size()));
+    comp.phi2_bins = Eigen::Map<Eigen::VectorXd>(phi2Vec.data(), static_cast<Eigen::Index>(phi2Vec.size()));
 
     // Normalise so that odfVal sums to 1 (matches MATLAB pre-processing in
     // simulate_MTRs.m)
-    const double total = comp.odfVal.sum();
+    const double total = comp.odf_val.sum();
     if(total > 0.0)
     {
-      comp.odfVal /= total;
+      comp.odf_val /= total;
     }
 
     components.push_back(std::move(comp));
@@ -137,15 +137,15 @@ int main(int argc, char** argv)
   // ── Parse JSON config
   // ────────────────────────────────────────────────────────
   mtrsim::SimulationParams params;
-  params.outputDir = outputDir;
+  params.output_dir = outputDir;
   params.seed = seed; // may be overridden by JSON (unless CLI --seed was set)
 
   if(!configPath.empty())
   {
     try
     {
-      mtrsim::SimulationParams cfg = mtrsim::parseConfigJson(configPath);
-      cfg.outputDir = params.outputDir; // keep CLI-provided output dir
+      mtrsim::SimulationParams cfg = mtrsim::ParseConfigJson(configPath);
+      cfg.output_dir = params.output_dir; // keep CLI-provided output dir
       if(seed != 0)
       {
         cfg.seed = seed; // CLI --seed (non-zero) overrides JSON seed
@@ -175,18 +175,18 @@ int main(int argc, char** argv)
 
   // ── Compute grid dimensions
   // ──────────────────────────────────────────────────
-  const int nx = static_cast<int>(std::round(params.xLen / params.dx));
-  const int ny = static_cast<int>(std::round(params.yLen / params.dy));
-  const int nz = std::max(static_cast<int>(std::round(params.zLen / params.dz)), 1);
+  const int nx = static_cast<int>(std::round(params.x_len / params.dx));
+  const int ny = static_cast<int>(std::round(params.y_len / params.dy));
+  const int nz = std::max(static_cast<int>(std::round(params.z_len / params.dz)), 1);
   const int N = nx * ny * nz;
 
   spdlog::info("Grid: nx={} ny={} nz={} N={}", nx, ny, nz, N);
-  spdlog::info("  xLen={:.3f} mm  yLen={:.3f} mm  zLen={:.3f} mm", params.xLen, params.yLen, params.zLen);
+  spdlog::info("  xLen={:.3f} mm  yLen={:.3f} mm  zLen={:.3f} mm", params.x_len, params.y_len, params.z_len);
   spdlog::info("  dx={}  dy={}  dz={} [mm]", params.dx, params.dy, params.dz);
 
   // ── Build spatial coordinate matrix
   // ──────────────────────────────────────────
-  // Row order matches simulateMTR's SIMPLNX z,y,x output: z slowest, x fastest.
+  // Row order matches SimulateMtr's SIMPLNX z,y,x output: z slowest, x fastest.
   //   k = iz*(ny*nx) + iy*nx + ix
   //   spatialCoords(k) = [(ix+1)*dx, (iy+1)*dy, (iz+1)*dz]
   // 1-based coordinate values are preserved (matching the original convention).
@@ -209,11 +209,11 @@ int main(int argc, char** argv)
 
   // ── Load ODF components from HDF5
   // ───────────────────────────────────────────
-  spdlog::info("Loading ODF from: {}", params.odfInputPath);
+  spdlog::info("Loading ODF from: {}", params.odf_input_path);
   std::vector<mtrsim::ODFComponent> odfComponents;
   try
   {
-    odfComponents = loadODFComponents(params.odfInputPath);
+    odfComponents = loadODFComponents(params.odf_input_path);
   } catch(const std::exception& e)
   {
     spdlog::error("ODF load failed: {}", e.what());
@@ -236,7 +236,7 @@ int main(int argc, char** argv)
 
   spdlog::info("Running MTR simulation...");
   mtrsim::ConsoleObserver observer;
-  mtrsim::MTRSimResult sim = mtrsim::simulateMTR(params, odfComponents, rng, k_OdfBinsPhi1, k_OdfBinsPHI, k_OdfBinsPhi2, &observer);
+  mtrsim::MTRSimResult sim = mtrsim::SimulateMtr(params, odfComponents, rng, k_OdfBinsPhi1, k_OdfBinsPHI, k_OdfBinsPhi2, &observer);
   spdlog::info("MTR simulation complete.");
 
   if(sim.cancelled)
@@ -251,7 +251,7 @@ int main(int argc, char** argv)
 
   // ── Write IPF map PNG
   // ────────────────────────────────────────────────────────
-  const std::string ipfPath = params.outputDir + "/sim_IPF_map.png";
+  const std::string ipfPath = params.output_dir + "/sim_IPF_map.png";
   spdlog::info("Writing IPF map: {}", ipfPath);
   try
   {
@@ -266,7 +266,7 @@ int main(int argc, char** argv)
 
   // ── Write results CSV
   // ────────────────────────────────────────────────────────
-  const std::string csvPath = params.outputDir + "/sim_results.csv";
+  const std::string csvPath = params.output_dir + "/sim_results.csv";
   spdlog::info("Writing results CSV: {}", csvPath);
   {
     std::ofstream csv(csvPath);
@@ -285,7 +285,7 @@ int main(int argc, char** argv)
     for(int i = 0; i < simN; ++i)
     {
       csv << spatialCoords(i, 0) << ',' << spatialCoords(i, 1) << ',' << spatialCoords(i, 2) << ',' << phi1Vec[i] << ',' << phiVec[i] << ',' << phi2Vec[i] << ','
-          << sim.mtrIndex[static_cast<std::size_t>(i)] << '\n';
+          << sim.mtr_index[static_cast<std::size_t>(i)] << '\n';
     }
   }
   spdlog::info("Results CSV written.");

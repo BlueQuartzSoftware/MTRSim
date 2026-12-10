@@ -118,50 +118,50 @@ TEST_CASE("PGRFSimulation: output dimensions are correct", "[pgrfsimulation]")
 {
   SimulationParams params;
   // Small grid for speed
-  params.xLen = 0.5;
-  params.yLen = 0.5;
-  params.zLen = 0.0;
+  params.x_len = 0.5;
+  params.y_len = 0.5;
+  params.z_len = 0.0;
   params.dx = 0.1;
   params.dy = 0.1;
   params.dz = 0.1;
-  params.volumeFractions = {0.30, 0.35, 0.35};
-  params.thetaList = {{0.10, 0.10, 0.10}, {0.10, 0.10, 0.10}};
+  params.volume_fractions = {0.30, 0.35, 0.35};
+  params.theta_list = {{0.10, 0.10, 0.10}, {0.10, 0.10, 0.10}};
 
-  const int nx = static_cast<int>(std::round(params.xLen / params.dx)); // 5
-  const int ny = static_cast<int>(std::round(params.yLen / params.dy)); // 5
+  const int nx = static_cast<int>(std::round(params.x_len / params.dx)); // 5
+  const int ny = static_cast<int>(std::round(params.y_len / params.dy)); // 5
   const int nz = 1;
-  const int N = nx * ny * nz;                                                   // 25
-  const int numGaussians = static_cast<int>(params.volumeFractions.size()) - 1; // 2
+  const int N = nx * ny * nz;                                                    // 25
+  const int numGaussians = static_cast<int>(params.volume_fractions.size()) - 1; // 2
 
   std::mt19937_64 rng(42);
   PGRFSimulation sim(rng);
   const PGRFResult result = sim.run(params);
 
-  CHECK(result.mtrIndex.size() == N);
-  CHECK(result.latentFields.rows() == N);
-  CHECK(result.latentFields.cols() == numGaussians);
+  CHECK(result.mtr_index.size() == N);
+  CHECK(result.latent_fields.rows() == N);
+  CHECK(result.latent_fields.cols() == numGaussians);
 }
 
 TEST_CASE("PGRFSimulation: all voxel assignments are in valid range", "[pgrfsimulation]")
 {
   SimulationParams params;
-  params.xLen = 0.5;
-  params.yLen = 0.5;
-  params.zLen = 0.0;
+  params.x_len = 0.5;
+  params.y_len = 0.5;
+  params.z_len = 0.0;
   params.dx = 0.1;
   params.dy = 0.1;
   params.dz = 0.1;
-  params.volumeFractions = {0.30, 0.35, 0.35};
-  params.thetaList = {{0.10, 0.10, 0.10}, {0.10, 0.10, 0.10}};
+  params.volume_fractions = {0.30, 0.35, 0.35};
+  params.theta_list = {{0.10, 0.10, 0.10}, {0.10, 0.10, 0.10}};
 
-  const int numComponents = static_cast<int>(params.volumeFractions.size());
+  const int numComponents = static_cast<int>(params.volume_fractions.size());
 
   std::mt19937_64 rng(99);
   PGRFSimulation sim(rng);
   const PGRFResult result = sim.run(params);
 
-  CHECK((result.mtrIndex.array() >= 1).all());
-  CHECK((result.mtrIndex.array() <= numComponents).all());
+  CHECK((result.mtr_index.array() >= 1).all());
+  CHECK((result.mtr_index.array() <= numComponents).all());
 }
 
 TEST_CASE("PGRFSimulation: volume fractions approximately match targets [slow]", "[pgrfsimulation][slow]")
@@ -171,19 +171,19 @@ TEST_CASE("PGRFSimulation: volume fractions approximately match targets [slow]",
   // 4mm×4mm = 200×200 voxels → n_eff ≈ (4/0.3)^2 ≈ 178 independent patches.
   // σ(P̂1) ≈ sqrt(0.30*0.70/178) ≈ 0.034 → 10% margin is ~3 sigma.
   SimulationParams params;
-  params.xLen = 4.0;
-  params.yLen = 4.0;
-  params.zLen = 0.0;
+  params.x_len = 4.0;
+  params.y_len = 4.0;
+  params.z_len = 0.0;
   params.dx = 0.02;
   params.dy = 0.02;
   params.dz = 0.02;
-  params.volumeFractions = {0.30, 0.35, 0.35};
-  params.thetaList = {{0.10, 0.10, 0.10}, {0.10, 0.10, 0.10}};
+  params.volume_fractions = {0.30, 0.35, 0.35};
+  params.theta_list = {{0.10, 0.10, 0.10}, {0.10, 0.10, 0.10}};
 
-  const int nx = static_cast<int>(std::round(params.xLen / params.dx)); // 200
-  const int ny = static_cast<int>(std::round(params.yLen / params.dy)); // 200
+  const int nx = static_cast<int>(std::round(params.x_len / params.dx)); // 200
+  const int ny = static_cast<int>(std::round(params.y_len / params.dy)); // 200
   const int N = nx * ny;
-  const int numComponents = static_cast<int>(params.volumeFractions.size());
+  const int numComponents = static_cast<int>(params.volume_fractions.size());
 
   std::mt19937_64 rng(42);
   PGRFSimulation sim(rng);
@@ -193,8 +193,8 @@ TEST_CASE("PGRFSimulation: volume fractions approximately match targets [slow]",
   const double tol = 0.10;
   for(int j = 1; j <= numComponents; ++j)
   {
-    const int count = (result.mtrIndex.array() == j).count();
+    const int count = (result.mtr_index.array() == j).count();
     const double empirical = static_cast<double>(count) / static_cast<double>(N);
-    CHECK(empirical == Approx(params.volumeFractions[static_cast<std::size_t>(j - 1)]).margin(tol));
+    CHECK(empirical == Approx(params.volume_fractions[static_cast<std::size_t>(j - 1)]).margin(tol));
   }
 }

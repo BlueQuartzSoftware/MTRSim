@@ -84,7 +84,7 @@ Arguments ExecutionArguments()
 
 std::string GetPreflightValue(const IFilter::PreflightResult& result, const std::string& name)
 {
-  const auto iter = std::find_if(result.output_values.begin(), result.output_values.end(), [&name](const IFilter::PreflightValue& value) { return value.name == name; });
+  const auto iter = std::ranges::find_if(result.output_values, [&name](const IFilter::PreflightValue& value) { return value.name == name; });
   REQUIRE(iter != result.output_values.end());
   return iter->value;
 }
@@ -211,7 +211,7 @@ TEST_CASE("MTRSim::ComputeODFFilter: Output modes preserve PNG and RGB pixels", 
       {
         CHECK(geomPtr->getUnits() == IGeometry::LengthUnit::Unspecified);
         REQUIRE(rgbPtr->getNumberOfComponents() == 3);
-        REQUIRE(std::any_of(rgbPtr->begin(), rgbPtr->end(), [](uint8 value) { return value != 0; }));
+        REQUIRE(std::ranges::any_of(*rgbPtr, [](uint8 value) { return value != 0; }));
       }
       if(mode.first)
       {
@@ -277,7 +277,7 @@ TEST_CASE("MTRSim::ComputeODFFilter: Units produce identical MUD and Count-Densi
   REQUIRE(mudRgbPtr != nullptr);
   REQUIRE(countRgbPtr != nullptr);
   REQUIRE(ebsdlib::GetODFColorBarTitle(ebsdlib::ODFValueUnits::CountDensity) == "MUD (from Count-Density)");
-  REQUIRE_FALSE(std::equal(mudRgbPtr->begin(), mudRgbPtr->end(), countRgbPtr->begin(), countRgbPtr->end()));
+  REQUIRE_FALSE(std::ranges::equal(*mudRgbPtr, *countRgbPtr));
   ebsdlib::ODFSectionConfiguration config;
   config.grid.laueOpsIndex = ebsdlib::CrystalStructure::Hexagonal_High;
   config.sectionWidth = 128;
@@ -343,7 +343,7 @@ TEST_CASE("MTRSim::ComputeODFFilter: Cancellation at each stage creates no desti
         {
           auto* rgbPtr = data.getDataAs<UInt8ArrayType>(k_RgbPath);
           REQUIRE(rgbPtr != nullptr);
-          std::fill(rgbPtr->begin(), rgbPtr->end(), uint8{173});
+          rgbPtr->fill(uint8{173});
         }
         if(message.message == stage)
         {
@@ -361,7 +361,7 @@ TEST_CASE("MTRSim::ComputeODFFilter: Cancellation at each stage creates no desti
       {
         const auto* rgbPtr = data.getDataAs<UInt8ArrayType>(k_RgbPath);
         REQUIRE(rgbPtr != nullptr);
-        REQUIRE(std::all_of(rgbPtr->begin(), rgbPtr->end(), [](uint8 value) { return value == 173; }));
+        REQUIRE(std::ranges::all_of(*rgbPtr, [](uint8 value) { return value == 173; }));
       }
     }
   }
@@ -600,7 +600,7 @@ TEST_CASE("MTRSim::ComputeODFFilter: Internal presentation adapts Float32 and Fl
   const auto* rgb64Ptr = data64.getDataAs<UInt8ArrayType>(k_RgbPath);
   REQUIRE(rgb32Ptr != nullptr);
   REQUIRE(rgb64Ptr != nullptr);
-  REQUIRE(std::equal(rgb32Ptr->begin(), rgb32Ptr->end(), rgb64Ptr->begin(), rgb64Ptr->end()));
+  REQUIRE(std::ranges::equal(*rgb32Ptr, *rgb64Ptr));
   unit_test::CheckArraysInheritTupleDims(data32);
   unit_test::CheckArraysInheritTupleDims(data64);
 }
@@ -651,13 +651,13 @@ TEST_CASE("MTRSim::ComputeODFFilter: Empty selected phase rejects presentation",
     const DataPath maskPath({"Input Cells", "Mask"});
     auto* maskPtr = BoolArrayType::Create(data, "Mask", data_store_utilities::CreateDataStore<bool>(data, maskPath, {8}, {1}), phasesPtr->getParentIds().front());
     REQUIRE(maskPtr != nullptr);
-    std::fill(maskPtr->begin(), maskPtr->end(), false);
+    maskPtr->fill(false);
     args.insertOrAssign(ComputeODFFilter::k_UseMask_Key, true);
     args.insertOrAssign(ComputeODFFilter::k_MaskArrayPath_Key, maskPath);
   }
   else
   {
-    std::fill(phasesPtr->begin(), phasesPtr->end(), 0);
+    phasesPtr->fill(0);
   }
   TemporaryOutput output;
   const std::string original = "Existing PNG destination";
@@ -683,14 +683,14 @@ TEST_CASE("MTRSim::ComputeODFFilter: Empty selected phase rejects presentation",
       CHECK(result.result.errors().front().message.find("no voxels contributed") != std::string::npos);
     }
     const auto* rgbPtr = data.getDataAs<UInt8ArrayType>(k_RgbPath);
-    CHECK((rgbPtr == nullptr || std::all_of(rgbPtr->begin(), rgbPtr->end(), [](uint8 value) { return value == 0; })));
+    CHECK((rgbPtr == nullptr || std::ranges::all_of(*rgbPtr, [](uint8 value) { return value == 0; })));
   }
   else
   {
     SIMPLNX_RESULT_REQUIRE_VALID(result.result);
     const auto* odfPtr = data.getDataAs<Float64ArrayType>(k_OdfArrayPath);
     REQUIRE(odfPtr != nullptr);
-    CHECK(std::all_of(odfPtr->begin(), odfPtr->end(), [](float64 value) { return value == 0.0; }));
+    CHECK(std::ranges::all_of(*odfPtr, [](float64 value) { return value == 0.0; }));
     TemporaryOutput persistence;
     const auto numericFile = persistence.directory / "empty_phase.dream3d";
     unit_test::WriteTestDataStructure(data, numericFile);

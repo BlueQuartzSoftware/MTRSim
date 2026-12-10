@@ -26,13 +26,8 @@
       "name": "spdlog"
     },
     {
-      "name": "ebsdlib",
-      "version>=": "2.4.0"
-    },
-    {
-      "name": "h5support"
+      "name": "fmt"
     }
-
   ],
   "features": {
     "tests": {
@@ -57,6 +52,18 @@
         {
           "name": "pybind11",
           "version>=": "2.10.0"
+        }
+      ]
+    },
+    "ebsd": {
+      "description": "EbsdLib and H5Support from vcpkg instead of local source directories",
+      "dependencies": [
+        {
+          "name": "ebsdlib",
+          "version>=": "3.1.4"
+        },
+        {
+          "name": "h5support"
         }
       ]
     }
