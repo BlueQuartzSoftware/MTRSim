@@ -575,6 +575,27 @@ TEST_CASE("MTRSim::ComputeODFFilter: Preflight rejects mismatched attribute matr
   REQUIRE(FirstErrorCode(preflightResult) == -12205);
 }
 
+TEST_CASE("MTRSim::ComputeODFFilter: Preflight rejects mismatched cell tuple counts", "[MTRSim][ComputeODFFilter]")
+{
+  EbsdInputs inputs = BuildSyntheticEbsd({{{10.0f, 20.0f, 30.0f}}}, {1}, k_HexagonalHigh);
+
+  // A two-tuple Phases array outside the one-tuple cell Attribute Matrix.
+  REQUIRE(Int32ArrayType::CreateWithStore<DataStore<int32>>(inputs.data_structure, "LongPhases", {2}, {1}) != nullptr);
+  const DataPath longPhasesPath({"LongPhases"});
+
+  Arguments args = MakeBaseArgs(inputs, /*applySmoothing=*/false, /*binSizeDeg=*/5.0f);
+  args.insertOrAssign(ComputeODFFilter::k_Phases_Key, std::make_any<DataPath>(longPhasesPath));
+
+  ComputeODFFilter filter;
+  auto preflightResult = filter.preflight(inputs.data_structure, args);
+  REQUIRE(preflightResult.output_actions.invalid());
+  REQUIRE(preflightResult.output_actions.errors().size() == 1);
+  REQUIRE(FirstErrorCode(preflightResult) == -651);
+  REQUIRE(preflightResult.output_actions.errors()[0].message ==
+          fmt::format("**Cell Phases** '{}' has 2 tuples and **Cell Euler Angles** '{}' has 1 tuples. Select arrays with the same number of tuples.", longPhasesPath.toString(),
+                      inputs.euler_angles_path.toString()));
+}
+
 TEST_CASE("MTRSim::ComputeODFFilter: Preflight populates updatedValues", "[MTRSim][ComputeODFFilter]")
 {
   EbsdInputs inputs = BuildSyntheticEbsd({{{10.0f, 20.0f, 30.0f}}}, {1}, k_HexagonalHigh);
