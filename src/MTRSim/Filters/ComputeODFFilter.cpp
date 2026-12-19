@@ -29,6 +29,7 @@
 #include "simplnx/Parameters/NumberParameter.hpp"
 #include "simplnx/Parameters/StringParameter.hpp"
 #include "simplnx/Utilities/ColorTableUtilities.hpp"
+#include "simplnx/Utilities/DataArrayUtilities.hpp"
 
 #include <EbsdLib/LaueOps/LaueOps.h>
 
@@ -360,19 +361,16 @@ IFilter::PreflightResult ComputeODFFilter::preflightImpl(const DataStructure& da
   }
 
   // Ensure all "Cell" arrays have the same number of tuples
-  std::vector<DataPath> dataPaths;
-  dataPaths.push_back(pPhasesPath);
-  dataPaths.push_back(pEulerAnglesPath);
+  std::vector<NamedArrayPath> tupleCountArrays;
+  tupleCountArrays.emplace_back("Cell Phases", pPhasesPath);
+  tupleCountArrays.emplace_back("Cell Euler Angles", pEulerAnglesPath);
   if(pUseMask)
   {
-    dataPaths.push_back(pMaskPath);
+    tupleCountArrays.emplace_back("Mask Array", pMaskPath);
   }
-  auto tupleValidityCheck = dataStructure.validateNumberOfTuples(dataPaths);
-  if(!tupleValidityCheck)
+  if(auto tupleResult = ValidateSameTupleCount(dataStructure, tupleCountArrays, -651); tupleResult.invalid())
   {
-    return {.output_actions = MakeErrorResult<OutputActions>(-651, fmt::format("The following DataArrays all must have equal number "
-                                                                               "of tuples but this was not satisfied.\n{}",
-                                                                               tupleValidityCheck.error()))};
+    return {.output_actions = ConvertResultTo<OutputActions>(std::move(tupleResult), {})};
   }
 
   // 3. Same parent (AttributeMatrix) for the cell-level inputs.
