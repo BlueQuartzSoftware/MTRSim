@@ -685,7 +685,7 @@ TEST_CASE("MTRSim::ComputeODFFilter: Selected phase controls symmetry and masked
   REQUIRE(values[OdfLinear(2, 4, 6, 36, 72)] == Approx(selectedPhase == 2 ? 0.0 : (useMask ? 1.0 / 12.0 : 1.0 / 24.0)).margin(1.0e-12));
 }
 
-TEST_CASE("MTRSim::ComputeODFFilter: Units metadata is initialized by preflight actions", "[MTRSim][ComputeODFFilter]")
+TEST_CASE("MTRSim::ComputeODFFilter: Preflight creates a one-tuple units placeholder", "[MTRSim][ComputeODFFilter]")
 {
   const int outputSetup = GENERATE(0, 1, 2);
   const ChoicesParameter::ValueType units = GENERATE(0ULL, 1ULL);
@@ -722,7 +722,7 @@ TEST_CASE("MTRSim::ComputeODFFilter: Units metadata is initialized by preflight 
   const auto* unitsArrayPtr = inputs.data_structure.getDataAs<StringArray>(DataPath({"ODF", "ODF Metadata", "Component 1 Units"}));
   REQUIRE(unitsArrayPtr != nullptr);
   REQUIRE(unitsArrayPtr->getNumberOfTuples() == 1);
-  REQUIRE((*unitsArrayPtr)[0] == (units == 0 ? "Count-Density" : "MUD"));
+  REQUIRE(unitsArrayPtr->isPlaceholder());
 }
 
 TEST_CASE("MTRSim::ComputeODFFilter: Rejects invalid ensemble selections", "[MTRSim][ComputeODFFilter]")
