@@ -132,7 +132,11 @@ IFilter::PreflightResult ReadMTRSimODFFilter::preflightImpl(const DataStructure&
   // This ordering also matches the row-major layout of
   // /ODF_best/component_*/ODFval so execute() can copy values straight across
   // without reshaping.
-  const std::vector<usize> arrayTupleShapeZYX = {imageGeomDimsXYZ[2], imageGeomDimsXYZ[1], imageGeomDimsXYZ[0]};
+  auto arrayTupleShapeZYX = TupleShapeType::Create({imageGeomDimsXYZ[2], imageGeomDimsXYZ[1], imageGeomDimsXYZ[0]}, pOutputImageGeomPath.toString());
+  if(arrayTupleShapeZYX.invalid())
+  {
+    return {.output_actions = ConvertInvalidResult<OutputActions>(std::move(arrayTupleShapeZYX))};
+  }
   const std::vector<usize> componentShape = {1};
 
   {
@@ -145,7 +149,7 @@ IFilter::PreflightResult ReadMTRSimODFFilter::preflightImpl(const DataStructure&
   for(int64_t c = 0; c < metadata.num_components; ++c)
   {
     DataPath componentPath = cellAttrMatPath.createChildPath(fmt::format("component_{}", c));
-    auto createArrayAction = std::make_unique<CreateArrayAction>(DataType::float64, arrayTupleShapeZYX, componentShape, componentPath);
+    auto createArrayAction = std::make_unique<CreateArrayAction>(DataType::float64, arrayTupleShapeZYX.value(), componentShape, componentPath);
     resultOutputActions.value().appendAction(std::move(createArrayAction));
   }
 
