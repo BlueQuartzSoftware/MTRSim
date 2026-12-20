@@ -242,14 +242,17 @@ IFilter::PreflightResult ComputeODFFilter::preflightImpl(const DataStructure& da
   {
     return {.output_actions = ConvertResultTo<OutputActions>(std::move(ensembleResult), {})};
   }
-  const usize ensembleCount = crystalStructures.getNumberOfTuples();
-  if(selectedPhase <= 0 || static_cast<usize>(selectedPhase) >= ensembleCount)
+  const auto crystalCount = crystalStructures.getNumberOfTuples();
+  const auto materialCount = materialNamesPtr->getNumberOfTuples();
+  const auto ensembleCount = crystalCount.has_value() ? crystalCount : materialCount;
+  if(selectedPhase <= 0 || (ensembleCount.has_value() && static_cast<usize>(selectedPhase) >= ensembleCount->value))
   {
     return {.output_actions = MakeErrorResult<OutputActions>(-12216, fmt::format("Phase Index ({}) must be positive and less than the ensemble tuple count ({}) in '{}' and '{}'.", selectedPhase,
-                                                                                 ensembleCount, pCrystalStructuresPath.toString(), materialNamesPath.toString()))};
+                                                                                 FormatTupleCount(ensembleCount), pCrystalStructuresPath.toString(), materialNamesPath.toString()))};
   }
   // Preflight placeholders expose tuple counts but do not provide crystal values.
-  if(crystalStructures.getIDataStoreRef().getStoreType() != IDataStore::StoreType::Empty)
+  const bool deferredMetadata = !crystalCount.has_value() || crystalStructures.getIDataStoreRef().getStoreType() == IDataStore::StoreType::Empty;
+  if(!deferredMetadata)
   {
     const uint32 crystalCode = crystalStructures[static_cast<usize>(selectedPhase)];
     const auto allOps = ebsdlib::LaueOps::GetAllOrientationOps();
@@ -453,10 +456,14 @@ IFilter::PreflightResult ComputeODFFilter::preflightImpl(const DataStructure& da
     resultOutputActions.value().appendAction(std::move(createImageGeomAction));
   }
   {
-    const std::vector<usize> arrayTupleShapeZYX = {static_cast<usize>(nphi1), static_cast<usize>(nPHI), static_cast<usize>(nphi2)};
+    auto arrayTupleShapeZYX = TupleShapeType::Create({static_cast<usize>(nphi1), static_cast<usize>(nPHI), static_cast<usize>(nphi2)}, targetImageGeomPath.toString());
+    if(arrayTupleShapeZYX.invalid())
+    {
+      return {.output_actions = ConvertInvalidResult<OutputActions>(std::move(arrayTupleShapeZYX))};
+    }
     const std::vector<usize> componentShape = {1};
     const DataPath componentPath = cellAttrMatPath.createChildPath(pComponentName);
-    auto createArrayAction = std::make_unique<CreateArrayAction>(DataType::float64, arrayTupleShapeZYX, componentShape, componentPath);
+    auto createArrayAction = std::make_unique<CreateArrayAction>(DataType::float64, arrayTupleShapeZYX.value(), componentShape, componentPath);
     resultOutputActions.value().appendAction(std::move(createArrayAction));
   }
 
@@ -464,7 +471,7 @@ IFilter::PreflightResult ComputeODFFilter::preflightImpl(const DataStructure& da
   {
     resultOutputActions.value().appendAction(std::make_unique<CreateDataGroupAction>(metadataGroupPath));
   }
-  resultOutputActions.value().appendAction(std::make_unique<CreateStringArrayAction>(std::vector<usize>{1}, unitsPath, mtrsim::odf_metadata::UnitsToString(pOutputUnits)));
+  resultOutputActions.value().appendAction(std::make_unique<CreateStringArrayAction>(TupleShapeType({1}), unitsPath, mtrsim::odf_metadata::UnitsToString(pOutputUnits)));
 
   // 6. PreflightUpdatedValues so the UI can preview the dims/settings.
   const std::string binSizeLabel = binSizeIsDerived ? fmt::format("{:.4f} (derived from existing geometry; user input ignored)", binSize) : fmt::format("{:.4f}", binSize);
@@ -495,8 +502,7 @@ IFilter::PreflightResult ComputeODFFilter::preflightImpl(const DataStructure& da
   const auto outputPngPath = filterArgs.value<FileSystemPathParameter::ValueType>(k_OutputPngPath_Key);
   const auto outputImageGeometryPath = filterArgs.value<DataPath>(k_OutputPresentationGeometry_Key);
 
-  const bool deferredMetadata = crystalStructures.getIDataStoreRef().getStoreType() == IDataStore::StoreType::Empty;
-  const bool hasMaterialName = !deferredMetadata && !materialNamesPtr->isPlaceholder();
+  const bool hasMaterialName = !deferredMetadata && materialCount.has_value() && !materialNamesPtr->isPlaceholder();
   // Empty ensemble stores provide no values. Triclinic limits reserve the largest presentation page.
   const uint32 crystalStructure = deferredMetadata ? ebsdlib::CrystalStructure::Triclinic : crystalStructures[static_cast<usize>(selectedPhase)];
   const auto limits = ebsdlib::GetODFEulerPlotLimits(crystalStructure);
@@ -562,8 +568,12 @@ IFilter::PreflightResult ComputeODFFilter::preflightImpl(const DataStructure& da
         outputImageGeometryPath, CreateImageGeometryAction::DimensionType{static_cast<usize>(layout.pageWidth), static_cast<usize>(layout.pageHeight), 1},
         CreateImageGeometryAction::OriginType{0.0F, 0.0F, 0.0F}, CreateImageGeometryAction::SpacingType{1.0F, 1.0F, 1.0F}, std::string{"Cell Data"}, IGeometry::LengthUnit::Unspecified));
     const DataPath rgbArrayPath = outputImageGeometryPath.createChildPath(std::string{"Cell Data"}).createChildPath(std::string{"ODF Sections RGB"});
-    resultOutputActions.value().appendAction(
-        std::make_unique<CreateArrayAction>(DataType::uint8, ShapeType{1, static_cast<usize>(layout.pageHeight), static_cast<usize>(layout.pageWidth)}, ShapeType{3}, rgbArrayPath));
+    auto pageShape = TupleShapeType::Create({1, static_cast<usize>(layout.pageHeight), static_cast<usize>(layout.pageWidth)}, rgbArrayPath.toString());
+    if(pageShape.invalid())
+    {
+      return {.output_actions = ConvertInvalidResult<OutputActions>(std::move(pageShape))};
+    }
+    resultOutputActions.value().appendAction(std::make_unique<CreateArrayAction>(DataType::uint8, pageShape.value(), ShapeType{3}, rgbArrayPath));
   }
 
   if(!deferredMetadata)
@@ -640,8 +650,18 @@ Result<> ComputeODFFilter::executeImpl(DataStructure& dataStructure, const Argum
     inputValues.nphi1 = static_cast<int32_t>(existingGeom.getNumZCells());
   }
 
+  const bool renderSections = filterArgs.value<bool>(k_WritePng_Key) || filterArgs.value<bool>(k_SaveAsImageGeometry_Key);
+  if(renderSections)
+  {
+    const auto path = filterArgs.value<DataPath>(k_MaterialNames_Key);
+    auto count = ResolveTupleCount(dataStructure.getDataRefAs<StringArray>(path).getNumberOfTuples(), path.toString());
+    if(count.invalid())
+    {
+      return ConvertResult(std::move(count));
+    }
+  }
   auto result = ComputeODF(dataStructure, messageHandler, shouldCancel, &inputValues)();
-  if(result.invalid() || shouldCancel || (!filterArgs.value<bool>(k_WritePng_Key) && !filterArgs.value<bool>(k_SaveAsImageGeometry_Key)))
+  if(result.invalid() || shouldCancel || !renderSections)
   {
     return result;
   }

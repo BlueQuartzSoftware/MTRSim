@@ -60,7 +60,7 @@ std::vector<DataPath> BuildOdfDataStructure(DataStructure& dataStructure, usize 
   // ZYX tuple shape (slowest to fastest)
   const ShapeType tupleShape = {k_NPhi1, k_NPHI, k_NPhi2};
 
-  AttributeMatrix* cellAmPtr = AttributeMatrix::Create(dataStructure, k_CellAttrMatName, tupleShape, imageGeomPtr->getId());
+  AttributeMatrix* cellAmPtr = AttributeMatrix::Create(dataStructure, k_CellAttrMatName, TupleShapeType(tupleShape), imageGeomPtr->getId());
 
   std::vector<DataPath> compPaths;
   const DataPath cellAttrMatPath = k_OdfGeomPath.createChildPath(k_CellAttrMatName);
@@ -185,12 +185,12 @@ TEST_CASE("MTRSim::MTRSimFilter: Execute wires simulation to output arrays", "[M
   // MTRIds: Int32, 1 component, 10000 tuples.
   auto& mtrIds = dataStructure.getDataRefAs<Int32ArrayType>(cellAm.createChildPath("MTRIds"));
   REQUIRE(mtrIds.getNumberOfComponents() == 1);
-  REQUIRE(mtrIds.getNumberOfTuples() == expectedTuples);
+  REQUIRE(RequireTupleCount(mtrIds.getNumberOfTuples()) == expectedTuples);
 
   // Eulers: Float32, 3 components, 10000 tuples.
   auto& eulers = dataStructure.getDataRefAs<Float32ArrayType>(cellAm.createChildPath("Eulers"));
   REQUIRE(eulers.getNumberOfComponents() == 3);
-  REQUIRE(eulers.getNumberOfTuples() == expectedTuples);
+  REQUIRE(RequireTupleCount(eulers.getNumberOfTuples()) == expectedTuples);
 
   // MTR ids in {1,2,3}; at least 2 distinct ids appear. Also accumulate
   // empirical volume fractions for a loose wiring check.
@@ -311,7 +311,7 @@ TEST_CASE("MTRSim::MTRSimFilter: Execute with polar coloring ON fills Polar "
 
   auto& rgb = dataStructure.getDataRefAs<UInt8ArrayType>(cellAm.createChildPath("Polar Colors"));
   REQUIRE(rgb.getNumberOfComponents() == 3);
-  REQUIRE(rgb.getNumberOfTuples() == k_ExpectedTuples);
+  REQUIRE(RequireTupleCount(rgb.getNumberOfTuples()) == k_ExpectedTuples);
   uint64 sum = 0;
   for(usize i = 0; i < rgb.getSize(); ++i)
   {
@@ -403,7 +403,7 @@ TEST_CASE("MTRSim::MTRSimFilter: Config-mode preflight VALID and grid size from 
   CHECK(geometry.getSpacing() == FloatVec3Type{0.02F, 0.02F, 0.02F});
   const DataPath cellAm = outGeomPath.createChildPath("Cell Data");
   auto& mtrIds = dataStructure.getDataRefAs<Int32ArrayType>(cellAm.createChildPath("MTRIds"));
-  REQUIRE(mtrIds.getNumberOfTuples() == 1500);
+  REQUIRE(RequireTupleCount(mtrIds.getNumberOfTuples()) == 1500);
 
   // Seed array records the config seed (42).
   auto& seedArray = dataStructure.getDataRefAs<UInt64ArrayType>(DataPath({"MTRSim SeedValue"}));

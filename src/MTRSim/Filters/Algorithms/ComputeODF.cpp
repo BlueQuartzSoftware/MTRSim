@@ -41,12 +41,13 @@ namespace
 class AccumulateWorker
 {
 public:
-  AccumulateWorker(const Float32ArrayType& eulers, const Int32ArrayType& phases, const UInt32ArrayType& crystalStructures, int32 selectedPhase, const mask_compare_utilities::MaskCompare* mask,
-                   const mtrsim::ODFBuildParams& params, std::vector<double>& masterValues, std::size_t& masterContributingCount, std::size_t& masterTotalDeposits, std::size_t& masterFailureCount,
-                   std::mutex& mergeMutex, const std::atomic_bool& shouldCancel, ComputeODF* algorithm)
+  AccumulateWorker(const Float32ArrayType& eulers, const Int32ArrayType& phases, const UInt32ArrayType& crystalStructures, usize crystalCount, int32 selectedPhase,
+                   const mask_compare_utilities::MaskCompare* mask, const mtrsim::ODFBuildParams& params, std::vector<double>& masterValues, std::size_t& masterContributingCount,
+                   std::size_t& masterTotalDeposits, std::size_t& masterFailureCount, std::mutex& mergeMutex, const std::atomic_bool& shouldCancel, ComputeODF* algorithm)
   : m_Eulers(eulers)
   , m_Phases(phases)
   , m_CrystalStructures(crystalStructures)
+  , m_CrystalCount(crystalCount)
   , m_SelectedPhase(selectedPhase)
   , m_Mask(mask)
   , m_Params(params)
@@ -83,7 +84,6 @@ public:
         pendingProgress = 0;
       }
     };
-    const std::size_t crystalStructTuples = m_CrystalStructures.getNumberOfTuples();
 
     // Per-thread cache of EbsdLib's LaueOps table. The vector is cheap to copy
     // (vector of shared_ptr) and avoids re-querying the global table on each
@@ -109,7 +109,7 @@ public:
         reportProgress();
         continue;
       }
-      if(phase <= 0 || static_cast<std::size_t>(phase) >= crystalStructTuples)
+      if(phase <= 0 || static_cast<std::size_t>(phase) >= m_CrystalCount)
       {
         reportProgress();
         continue;
@@ -190,6 +190,7 @@ private:
   const Float32ArrayType& m_Eulers;
   const Int32ArrayType& m_Phases;
   const UInt32ArrayType& m_CrystalStructures;
+  const usize m_CrystalCount;
   const int32 m_SelectedPhase;
   const mask_compare_utilities::MaskCompare* m_Mask;
   const mtrsim::ODFBuildParams& m_Params;
@@ -233,10 +234,21 @@ Result<> ComputeODF::operator()()
   const auto& eulerAngles = m_DataStructure.getDataRefAs<Float32ArrayType>(m_InputValues->euler_angles_path);
   const auto& phases = m_DataStructure.getDataRefAs<Int32ArrayType>(m_InputValues->phases_path);
   const auto& crystalStructures = m_DataStructure.getDataRefAs<UInt32ArrayType>(m_InputValues->crystal_structures_path);
-  const int32 selectedPhase = m_InputValues->selected_phase;
-  if(selectedPhase <= 0 || static_cast<usize>(selectedPhase) >= crystalStructures.getNumberOfTuples())
+  auto phaseCount = ResolveTupleCount(phases.getNumberOfTuples(), phases.getName());
+  if(phaseCount.invalid())
   {
-    return MakeErrorResult(-12216, fmt::format("Phase Index ({}) must be positive and less than the tuple count ({}) of Crystal Structures '{}'.", selectedPhase, crystalStructures.getNumberOfTuples(),
+    return ConvertResult(std::move(phaseCount));
+  }
+  const int32 selectedPhase = m_InputValues->selected_phase;
+  auto crystalCountResult = ResolveTupleCount(crystalStructures.getNumberOfTuples(), crystalStructures.getName());
+  if(crystalCountResult.invalid())
+  {
+    return ConvertResult(std::move(crystalCountResult));
+  }
+  const usize crystalCount = crystalCountResult.value();
+  if(selectedPhase <= 0 || static_cast<usize>(selectedPhase) >= crystalCount)
+  {
+    return MakeErrorResult(-12216, fmt::format("Phase Index ({}) must be positive and less than the tuple count ({}) of Crystal Structures '{}'.", selectedPhase, crystalCount,
                                                m_InputValues->crystal_structures_path.toString()));
   }
   if(crystalStructures.getIDataStoreRef().getStoreType() == IDataStore::StoreType::Empty)
@@ -258,6 +270,12 @@ Result<> ComputeODF::operator()()
     try
     {
       maskArray = mask_compare_utilities::InstantiateMaskCompare(m_DataStructure, m_InputValues->mask_path);
+      const auto& mask = m_DataStructure.getDataRefAs<IDataArray>(m_InputValues->mask_path);
+      auto maskCount = ResolveTupleCount(mask.getNumberOfTuples(), mask.getName());
+      if(maskCount.invalid())
+      {
+        return ConvertResult(std::move(maskCount));
+      }
     } catch(const std::out_of_range& exception)
     {
       // Direct algorithm callers can bypass the filter's parameter validation.
@@ -280,7 +298,12 @@ Result<> ComputeODF::operator()()
                                                outStore.getSize(), binCount));
   }
 
-  const std::size_t numVoxels = eulerAngles.getNumberOfTuples();
+  auto numVoxelsResult = ResolveTupleCount(eulerAngles.getNumberOfTuples(), eulerAngles.getName());
+  if(numVoxelsResult.invalid())
+  {
+    return ConvertResult(std::move(numVoxelsResult));
+  }
+  const usize numVoxels = numVoxelsResult.value();
 
   m_MessageHandler.sendInfoMessage(fmt::format("Computing ODF for phase {} over {} voxels into {} bins ({} x {} x {}); "
                                                "smoothing = {}.",
@@ -306,7 +329,7 @@ Result<> ComputeODF::operator()()
 
   ParallelDataAlgorithm parallelAlgorithm;
   parallelAlgorithm.setRange(0, numVoxels);
-  parallelAlgorithm.execute(AccumulateWorker(eulerAngles, phases, crystalStructures, selectedPhase, maskArray.get(), params, masterValues, masterContributingCount, masterTotalDeposits,
+  parallelAlgorithm.execute(AccumulateWorker(eulerAngles, phases, crystalStructures, crystalCount, selectedPhase, maskArray.get(), params, masterValues, masterContributingCount, masterTotalDeposits,
                                              masterFailureCount, mergeMutex, m_ShouldCancel, this));
 
   if(m_ShouldCancel)

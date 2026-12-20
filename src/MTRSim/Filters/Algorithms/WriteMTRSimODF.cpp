@@ -53,6 +53,11 @@ Result<> WriteMTRSimODF::operator()()
     }
 
     const auto& componentArray = m_DataStructure.getDataRefAs<Float64ArrayType>(m_InputValues->odf_components[c]);
+    auto count = ResolveTupleCount(componentArray.getNumberOfTuples(), m_InputValues->odf_components[c].toString());
+    if(count.invalid())
+    {
+      return ConvertResult(std::move(count));
+    }
     const auto& store = componentArray.getDataStoreRef();
 
     m_MessageHandler.sendInfoMessage(fmt::format("Packing component_{} ({} values) from '{}'", c, store.getSize(), m_InputValues->odf_components[c].toString()));

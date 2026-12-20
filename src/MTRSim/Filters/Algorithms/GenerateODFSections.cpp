@@ -27,13 +27,14 @@ struct CopyODFToDouble
     const auto& array = dynamic_cast<const DataArray<T>&>(input);
     // Bounded batches allow cancellation without an atomic load for each value.
     constexpr usize k_BatchSize = 65536;
-    for(usize begin = 0; begin < array.getSize(); begin += k_BatchSize)
+    const usize elementCount = array.getSize();
+    for(usize begin = 0; begin < elementCount; begin += k_BatchSize)
     {
       if(shouldCancel)
       {
         return;
       }
-      const usize end = begin + std::min(k_BatchSize, array.getSize() - begin);
+      const usize end = begin + std::min(k_BatchSize, elementCount - begin);
       for(usize index = begin; index < end; ++index)
       {
         output[index] = static_cast<double>(array[index]);
@@ -67,7 +68,13 @@ Result<> GenerateODFSections::operator()()
   }
 
   const auto& inputArray = m_DataStructure.getDataRefAs<IDataArray>(values.odf_array_path);
-  auto ebsdValues = ebsdlib::DoubleArrayType::CreateArray(inputArray.getNumberOfTuples(), {1ULL}, values.odf_array_path.toString(), true);
+  auto tupleCountResult = ResolveTupleCount(inputArray.getNumberOfTuples(), inputArray.getName());
+  if(tupleCountResult.invalid())
+  {
+    return ConvertResult(std::move(tupleCountResult));
+  }
+  const usize tupleCount = tupleCountResult.value();
+  auto ebsdValues = ebsdlib::DoubleArrayType::CreateArray(tupleCount, {1ULL}, values.odf_array_path.toString(), true);
   ExecuteDataFunction(CopyODFToDouble{}, inputArray.getDataType(), inputArray, *ebsdValues, m_ShouldCancel);
   if(m_ShouldCancel)
   {
@@ -137,7 +144,7 @@ Result<> GenerateODFSections::operator()()
     outputGeom.setDimensions({static_cast<usize>(result.width), static_cast<usize>(result.height), 1});
     auto& cellData = outputGeom.getCellDataRef();
     const ShapeType tupleShape = {1, static_cast<usize>(result.height), static_cast<usize>(result.width)};
-    if(cellData.getShape() != tupleShape)
+    if(cellData.getShape().compareShape(TupleShapeType(tupleShape)) != ShapeComparison::Equal)
     {
       auto resizeResult = cellData.resizeTuples(tupleShape);
       if(resizeResult.invalid())

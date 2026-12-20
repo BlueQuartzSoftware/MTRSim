@@ -160,11 +160,12 @@ IFilter::PreflightResult WriteMTRSimODFFilter::preflightImpl(const DataStructure
       return {.output_actions = MakeErrorResult<OutputActions>(-12103, fmt::format("Selected array '{}' must be a Float64 DataArray.", arrayPath.toString()))};
     }
 
-    if(arrPtr->getNumberOfTuples() != expectedTuples)
+    const auto tupleCount = arrPtr->getNumberOfTuples();
+    if(tupleCount.has_value() && tupleCount->value != expectedTuples)
     {
       return {.output_actions = MakeErrorResult<OutputActions>(-12104, fmt::format("Selected array '{}' has {} tuples but the "
                                                                                    "ImageGeom has {} cells.",
-                                                                                   arrayPath.toString(), arrPtr->getNumberOfTuples(), expectedTuples))};
+                                                                                   arrayPath.toString(), tupleCount->value, expectedTuples))};
     }
   }
 
