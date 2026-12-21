@@ -107,7 +107,7 @@ TEST_CASE("MTRSim::ReadMTRSimODFFilter: Valid Filter Execution", "[MTRSim][ReadM
     const DataPath componentPath = cellAttrMatPath.createChildPath(fmt::format("component_{}", c));
     REQUIRE_NOTHROW(dataStructure.getDataRefAs<Float64ArrayType>(componentPath));
     const auto& componentArray = dataStructure.getDataRefAs<Float64ArrayType>(componentPath);
-    REQUIRE(componentArray.getNumberOfTuples() == k_ExpectedNumTuples);
+    REQUIRE(RequireTupleCount(componentArray.getNumberOfTuples()) == k_ExpectedNumTuples);
     REQUIRE(componentArray.getNumberOfComponents() == 1);
   }
 
@@ -172,7 +172,7 @@ TEST_CASE("MTRSim::ReadMTRSimODFFilter: Reads blank ODF fixture", "[MTRSim][Read
   const DataPath componentPath = imageGeomPath.createChildPath(cellAttrMatName).createChildPath("component_0");
   REQUIRE_NOTHROW(dataStructure.getDataRefAs<Float64ArrayType>(componentPath));
   const auto& component0 = dataStructure.getDataRefAs<Float64ArrayType>(componentPath);
-  REQUIRE(component0.getNumberOfTuples() == k_ExpectedNumTuples);
+  REQUIRE(RequireTupleCount(component0.getNumberOfTuples()) == k_ExpectedNumTuples);
 
   for(usize i = 0; i < component0.getSize(); ++i)
   {
@@ -208,7 +208,7 @@ TEST_CASE("MTRSim::ReadMTRSimODFFilter: Reads uniform ODF fixture", "[MTRSim][Re
   const DataPath componentPath = imageGeomPath.createChildPath(cellAttrMatName).createChildPath("component_0");
   REQUIRE_NOTHROW(dataStructure.getDataRefAs<Float64ArrayType>(componentPath));
   const auto& component0 = dataStructure.getDataRefAs<Float64ArrayType>(componentPath);
-  REQUIRE(component0.getNumberOfTuples() == k_ExpectedNumTuples);
+  REQUIRE(RequireTupleCount(component0.getNumberOfTuples()) == k_ExpectedNumTuples);
 
   // The source .mat's ODFval is a normalised ODF (sums to 1.0) but is NOT a
   // per-cell uniform distribution — values vary across bins. Verify the two

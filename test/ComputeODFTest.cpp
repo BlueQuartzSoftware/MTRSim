@@ -104,7 +104,7 @@ EbsdInputs BuildSyntheticEbsd(const std::vector<std::array<float32, 3>>& eulersD
   ebsdGeomPtr->setDimensions({numVoxels, 1, 1});
   out.ebsd_geom_path = DataPath({"EBSD"});
 
-  AttributeMatrix* cellAmPtr = AttributeMatrix::Create(out.data_structure, k_CellAttrMatName, {numVoxels}, ebsdGeomPtr->getId());
+  AttributeMatrix* cellAmPtr = AttributeMatrix::Create(out.data_structure, k_CellAttrMatName, TupleShapeType({numVoxels}), ebsdGeomPtr->getId());
   out.cell_attr_mat_path = out.ebsd_geom_path.createChildPath(k_CellAttrMatName);
 
   Float32ArrayType* eulerArrPtr = Float32ArrayType::CreateWithStore<DataStore<float32>>(out.data_structure, "EulerAngles", {numVoxels}, {3}, cellAmPtr->getId());
@@ -134,7 +134,7 @@ EbsdInputs BuildSyntheticEbsd(const std::vector<std::array<float32, 3>>& eulersD
 
   // Ensemble arrays can reside outside the input geometry.
   const usize ensembleCount = includeCubicPhase2 ? 3 : 2;
-  AttributeMatrix* ensembleAmPtr = AttributeMatrix::Create(out.data_structure, "EnsembleData", {ensembleCount});
+  AttributeMatrix* ensembleAmPtr = AttributeMatrix::Create(out.data_structure, "EnsembleData", TupleShapeType({ensembleCount}));
   out.ensemble_attr_mat_path = DataPath({"EnsembleData"});
 
   UInt32ArrayType* csArrPtr = UInt32ArrayType::CreateWithStore<DataStore<uint32>>(out.data_structure, "CrystalStructures", {ensembleCount}, {1}, ensembleAmPtr->getId());
@@ -561,7 +561,7 @@ TEST_CASE("MTRSim::ComputeODFFilter: Preflight rejects mismatched attribute matr
   // Create a second cell AttributeMatrix on the same geometry with its own
   // Phases array, so euler_angles and phases live on different parents.
   ImageGeom& ebsdGeom = inputs.data_structure.getDataRefAs<ImageGeom>(inputs.ebsd_geom_path);
-  AttributeMatrix* otherAmPtr = AttributeMatrix::Create(inputs.data_structure, "OtherCellData", {1}, ebsdGeom.getId());
+  AttributeMatrix* otherAmPtr = AttributeMatrix::Create(inputs.data_structure, "OtherCellData", TupleShapeType({1}), ebsdGeom.getId());
   Int32ArrayType* otherPhasesPtr = Int32ArrayType::CreateWithStore<DataStore<int32>>(inputs.data_structure, "Phases", {1}, {1}, otherAmPtr->getId());
   (*otherPhasesPtr)[0] = 1;
   const DataPath otherPhasesPath = inputs.ebsd_geom_path.createChildPath("OtherCellData").createChildPath("Phases");
@@ -624,7 +624,7 @@ ExistingOdfGeom BuildExistingOdfGeom(DataStructure& dataStructure, const std::ar
   // Tuple shape is ZYX for cell-data arrays — match the convention used by
   // Create New mode.
   const std::vector<usize> tupleShapeZYX = {dimsXYZ[2], dimsXYZ[1], dimsXYZ[0]};
-  AttributeMatrix* cellAmPtr = AttributeMatrix::Create(dataStructure, k_CellAttrMatName, tupleShapeZYX, geomPtr->getId());
+  AttributeMatrix* cellAmPtr = AttributeMatrix::Create(dataStructure, k_CellAttrMatName, TupleShapeType(tupleShapeZYX), geomPtr->getId());
   // Register the AttributeMatrix with the ImageGeom as its cell data so
   // getCellDataPath() works.
   geomPtr->setCellData(cellAmPtr->getId());
@@ -685,7 +685,7 @@ TEST_CASE("MTRSim::ComputeODFFilter: Selected phase controls symmetry and masked
   REQUIRE(values[OdfLinear(2, 4, 6, 36, 72)] == Approx(selectedPhase == 2 ? 0.0 : (useMask ? 1.0 / 12.0 : 1.0 / 24.0)).margin(1.0e-12));
 }
 
-TEST_CASE("MTRSim::ComputeODFFilter: Units metadata is initialized by preflight actions", "[MTRSim][ComputeODFFilter]")
+TEST_CASE("MTRSim::ComputeODFFilter: Preflight creates a one-tuple units placeholder", "[MTRSim][ComputeODFFilter]")
 {
   const int outputSetup = GENERATE(0, 1, 2);
   const ChoicesParameter::ValueType units = GENERATE(0ULL, 1ULL);
@@ -721,8 +721,8 @@ TEST_CASE("MTRSim::ComputeODFFilter: Units metadata is initialized by preflight 
   }
   const auto* unitsArrayPtr = inputs.data_structure.getDataAs<StringArray>(DataPath({"ODF", "ODF Metadata", "Component 1 Units"}));
   REQUIRE(unitsArrayPtr != nullptr);
-  REQUIRE(unitsArrayPtr->getNumberOfTuples() == 1);
-  REQUIRE((*unitsArrayPtr)[0] == (units == 0 ? "Count-Density" : "MUD"));
+  REQUIRE(RequireTupleCount(unitsArrayPtr->getNumberOfTuples()) == 1);
+  REQUIRE(unitsArrayPtr->isPlaceholder());
 }
 
 TEST_CASE("MTRSim::ComputeODFFilter: Rejects invalid ensemble selections", "[MTRSim][ComputeODFFilter]")
@@ -762,7 +762,7 @@ TEST_CASE("MTRSim::ComputeODFFilter: Preflight defers crystal values for placeho
 {
   auto inputs = BuildSyntheticEbsd({{{11.0F, 22.0F, 33.0F}}}, {1}, k_HexagonalHigh);
   REQUIRE(inputs.data_structure.removeData(inputs.crystal_structures_path));
-  const CreateArrayAction action(DataType::uint32, {2}, {1}, inputs.crystal_structures_path);
+  const CreateArrayAction action(DataType::uint32, TupleShapeType({2}), {1}, inputs.crystal_structures_path);
   const auto applied = action.apply(inputs.data_structure, IDataAction::Mode::Preflight);
   SIMPLNX_RESULT_REQUIRE_VALID(applied);
   REQUIRE(inputs.data_structure.removeData(inputs.material_names_path));
@@ -799,7 +799,7 @@ TEST_CASE("MTRSim::ComputeODFFilter: Execution validates selected crystal metada
   SECTION("placeholder crystal values")
   {
     REQUIRE(inputs.data_structure.removeData(inputs.crystal_structures_path));
-    const CreateArrayAction action(DataType::uint32, {2}, {1}, inputs.crystal_structures_path);
+    const CreateArrayAction action(DataType::uint32, TupleShapeType({2}), {1}, inputs.crystal_structures_path);
     const auto applied = action.apply(inputs.data_structure, IDataAction::Mode::Preflight);
     SIMPLNX_RESULT_REQUIRE_VALID(applied);
   }
@@ -872,7 +872,7 @@ TEST_CASE("MTRSim::ComputeODFFilter: Units metadata survives DREAM3D round trip"
   SIMPLNX_RESULT_REQUIRE_VALID(read.result);
   const auto* unitsArrayPtr = restored.getDataAs<StringArray>(DataPath({"ODF", "ODF Metadata", "Component 1 Units"}));
   REQUIRE(unitsArrayPtr != nullptr);
-  REQUIRE(unitsArrayPtr->getNumberOfTuples() == 1);
+  REQUIRE(RequireTupleCount(unitsArrayPtr->getNumberOfTuples()) == 1);
   REQUIRE((*unitsArrayPtr)[0] == (units == 0 ? "Count-Density" : "MUD"));
   REQUIRE(std::filesystem::remove(outputPath));
 }
@@ -923,7 +923,7 @@ TEST_CASE("MTRSim::ComputeODFFilter: Append mode adds a new component to an "
   // a fresh set).
   const auto& component1Arr = inputs.data_structure.getDataRefAs<Float64ArrayType>(component1Path);
   const auto& component2Arr = inputs.data_structure.getDataRefAs<Float64ArrayType>(component2Path);
-  REQUIRE(component2Arr.getNumberOfTuples() == component1Arr.getNumberOfTuples());
+  REQUIRE(RequireTupleCount(component2Arr.getNumberOfTuples()) == RequireTupleCount(component1Arr.getNumberOfTuples()));
 
   // Component 1 must be unchanged.
   const auto [sum1After, nonZero1After] = SumAndNonZeroOf(inputs.data_structure, component1Path);
@@ -1308,7 +1308,7 @@ TEST_CASE("MTRSim::ComputeODFFilter: Realistic 640x640 HCP scan validation "
     REQUIRE(maskBasePtr != nullptr);
     INFO("Loaded Mask type name: " << maskBasePtr->getTypeName());
 
-    const usize numTuples = maskBasePtr->getNumberOfTuples();
+    const usize numTuples = RequireTupleCount(maskBasePtr->getNumberOfTuples());
     auto* cellAmPtr = dataStructure.getDataAs<AttributeMatrix>(cellAttrMatPath);
     REQUIRE(cellAmPtr != nullptr);
     auto* maskBoolPtr = BoolArrayType::CreateWithStore<DataStore<bool>>(dataStructure, "MaskBool", {numTuples}, {1}, cellAmPtr->getId());

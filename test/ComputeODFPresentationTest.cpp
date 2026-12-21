@@ -47,7 +47,7 @@ const DataPath k_RgbPath({"ODF Sections", "Cell Data", "ODF Sections RGB"});
 DataStructure CreateValidDataStructure()
 {
   DataStructure data;
-  auto* cellsPtr = AttributeMatrix::Create(data, "Input Cells", {8});
+  auto* cellsPtr = AttributeMatrix::Create(data, "Input Cells", TupleShapeType({8}));
   auto* eulersPtr = Float32ArrayType::Create(data, "Euler Angles", data_store_utilities::CreateDataStore<float32>(data, DataPath({"Input Cells", "Euler Angles"}), {8}, {3}), cellsPtr->getId());
   auto* phasesPtr = Int32ArrayType::Create(data, "Phases", data_store_utilities::CreateDataStore<int32>(data, DataPath({"Input Cells", "Phases"}), {8}, {1}), cellsPtr->getId());
   REQUIRE(eulersPtr != nullptr);
@@ -59,7 +59,7 @@ DataStructure CreateValidDataStructure()
     (*eulersPtr)[tupleIdx * 3 + 2] = static_cast<float32>((5.0 + tupleIdx * 5.0) * std::numbers::pi / 180.0);
     (*phasesPtr)[tupleIdx] = 1;
   }
-  auto* ensemblePtr = AttributeMatrix::Create(data, "Ensemble Data", {2});
+  auto* ensemblePtr = AttributeMatrix::Create(data, "Ensemble Data", TupleShapeType({2}));
   auto* crystalsPtr = UInt32ArrayType::Create(data, "Crystal Structures", data_store_utilities::CreateDataStore<uint32>(data, k_CrystalStructuresPath, {2}, {1}), ensemblePtr->getId());
   REQUIRE(crystalsPtr != nullptr);
   (*crystalsPtr)[0] = ebsdlib::CrystalStructure::UnknownCrystalStructure;
@@ -133,7 +133,7 @@ DataStructure CreateDeferredMetadataDataStructure()
   auto data = CreateValidDataStructure();
   REQUIRE(data.removeData(k_CrystalStructuresPath));
   REQUIRE(data.removeData(k_MaterialNamesPath));
-  const CreateArrayAction action(DataType::uint32, {2}, {1}, k_CrystalStructuresPath);
+  const CreateArrayAction action(DataType::uint32, TupleShapeType({2}), {1}, k_CrystalStructuresPath);
   const auto result = action.apply(data, IDataAction::Mode::Preflight);
   SIMPLNX_RESULT_REQUIRE_VALID(result);
   const auto* ensemblePtr = data.getDataAs<AttributeMatrix>(k_CrystalStructuresPath.getParent());
@@ -178,7 +178,7 @@ Result<> RenderExisting(DataStructure& data, const GenerateODFSectionsInputValue
                                                    "Cell Data", IGeometry::LengthUnit::Unspecified);
     const auto geometryCreated = geometryAction.apply(data, IDataAction::Mode::Execute);
     SIMPLNX_RESULT_REQUIRE_VALID(geometryCreated);
-    const CreateArrayAction arrayAction(DataType::uint8, {1, static_cast<usize>(layout.pageHeight), static_cast<usize>(layout.pageWidth)}, {3}, k_RgbPath);
+    const CreateArrayAction arrayAction(DataType::uint8, TupleShapeType({1, static_cast<usize>(layout.pageHeight), static_cast<usize>(layout.pageWidth)}), {3}, k_RgbPath);
     const auto arrayCreated = arrayAction.apply(data, IDataAction::Mode::Execute);
     SIMPLNX_RESULT_REQUIRE_VALID(arrayCreated);
   }
@@ -224,9 +224,10 @@ TEST_CASE("MTRSim::ComputeODFFilter: Output modes preserve PNG and RGB pixels", 
         if(mode.second)
         {
           REQUIRE(decodedGeomPtr->getDimensions() == geomPtr->getDimensions());
-          REQUIRE(rgbaPtr->getNumberOfTuples() == rgbPtr->getNumberOfTuples());
+          REQUIRE(RequireTupleCount(rgbaPtr->getNumberOfTuples()) == RequireTupleCount(rgbPtr->getNumberOfTuples()));
           bool pixelsMatch = true;
-          for(usize tupleIdx = 0; tupleIdx < rgbPtr->getNumberOfTuples(); ++tupleIdx)
+          const usize tupleCount = RequireTupleCount(rgbPtr->getNumberOfTuples());
+          for(usize tupleIdx = 0; tupleIdx < tupleCount; ++tupleIdx)
           {
             for(usize compIdx = 0; compIdx < 3; ++compIdx)
             {
@@ -508,7 +509,7 @@ TEST_CASE("MTRSim::ComputeODFFilter: Deferred metadata omits unavailable values 
   REQUIRE(geomPtr->getNumYCells() < conservativeDimensions[1]);
   const auto* rgbPtr = data.getDataAs<UInt8ArrayType>(k_RgbPath);
   REQUIRE(rgbPtr != nullptr);
-  REQUIRE(rgbPtr->getTupleShape() == geomPtr->getCellData()->getShape());
+  REQUIRE(rgbPtr->getTupleShape().compareShape(geomPtr->getCellData()->getShape()) == ShapeComparison::Equal);
   auto decoded = ReadPng(output.png);
   const auto* decodedGeomPtr = decoded.getDataAs<ImageGeom>(DataPath({"Decoded"}));
   const auto* rgbaPtr = decoded.getDataAs<UInt8ArrayType>(DataPath({"Decoded", "Cells", "Pixels"}));
@@ -516,7 +517,8 @@ TEST_CASE("MTRSim::ComputeODFFilter: Deferred metadata omits unavailable values 
   REQUIRE(rgbaPtr != nullptr);
   REQUIRE(decodedGeomPtr->getDimensions() == geomPtr->getDimensions());
   bool matches = true;
-  for(usize tupleIdx = 0; tupleIdx < rgbPtr->getNumberOfTuples(); ++tupleIdx)
+  const usize tupleCount = RequireTupleCount(rgbPtr->getNumberOfTuples());
+  for(usize tupleIdx = 0; tupleIdx < tupleCount; ++tupleIdx)
   {
     for(usize compIdx = 0; compIdx < 3; ++compIdx)
     {
@@ -583,7 +585,8 @@ TEST_CASE("MTRSim::ComputeODFFilter: Internal presentation adapts Float32 and Fl
   auto* cellsPtr = data32.getDataAs<AttributeMatrix>(k_OdfArrayPath.getParent());
   REQUIRE(cellsPtr != nullptr);
   const auto floatPath = k_OdfArrayPath.replaceName("Float ODF");
-  auto* odf32Ptr = Float32ArrayType::Create(data32, "Float ODF", data_store_utilities::CreateDataStore<float32>(data32, floatPath, source32Ptr->getTupleShape(), {1}), cellsPtr->getId());
+  auto* odf32Ptr =
+      Float32ArrayType::Create(data32, "Float ODF", data_store_utilities::CreateDataStore<float32>(data32, floatPath, source32Ptr->getTupleShape().copyDimensions(), {1}), cellsPtr->getId());
   REQUIRE(odf32Ptr != nullptr);
   for(usize index = 0; index < odf32Ptr->getSize(); ++index)
   {
