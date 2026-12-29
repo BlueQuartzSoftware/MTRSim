@@ -238,13 +238,11 @@ IFilter::PreflightResult ComputeODFFilter::preflightImpl(const DataStructure& da
     return {.output_actions =
                 MakeErrorResult<OutputActions>(-12214, fmt::format("Material Names path '{}' must select a StringArray; the selected object has a different type.", materialNamesPath.toString()))};
   }
-  const usize ensembleCount = crystalStructures.getNumberOfTuples();
-  if(materialNamesPtr->getNumberOfTuples() != ensembleCount)
+  if(auto ensembleResult = ValidateSameTupleCount(dataStructure, {{"Crystal Structures", pCrystalStructuresPath}, {"Material Names", materialNamesPath}}, -12215); ensembleResult.invalid())
   {
-    return {.output_actions = MakeErrorResult<OutputActions>(
-                -12215, fmt::format("Crystal Structures '{}' contains {} tuples, but Material Names '{}' contains {} tuples. Select arrays with equal ensemble tuple counts.",
-                                    pCrystalStructuresPath.toString(), ensembleCount, materialNamesPath.toString(), materialNamesPtr->getNumberOfTuples()))};
+    return {.output_actions = ConvertResultTo<OutputActions>(std::move(ensembleResult), {})};
   }
+  const usize ensembleCount = crystalStructures.getNumberOfTuples();
   if(selectedPhase <= 0 || static_cast<usize>(selectedPhase) >= ensembleCount)
   {
     return {.output_actions = MakeErrorResult<OutputActions>(-12216, fmt::format("Phase Index ({}) must be positive and less than the ensemble tuple count ({}) in '{}' and '{}'.", selectedPhase,
