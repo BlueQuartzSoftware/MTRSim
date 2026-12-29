@@ -32,6 +32,7 @@
 #include "simplnx/Parameters/GeometrySelectionParameter.hpp"
 #include "simplnx/Parameters/NumberParameter.hpp"
 #include "simplnx/Pipeline/Pipeline.hpp"
+#include "simplnx/UnitTest/PendingDataStore.hpp"
 #include "simplnx/UnitTest/UnitTestCommon.hpp"
 
 #include <fmt/format.h>
@@ -807,6 +808,20 @@ TEST_CASE("MTRSim::ComputeODFFilter: Rejects invalid ensemble selections", "[MTR
   const auto result = ComputeODFFilter().preflight(inputs.data_structure, args);
   REQUIRE(result.output_actions.invalid());
   REQUIRE(FirstErrorCode(result) == expectedCode);
+}
+
+TEST_CASE("MTRSim::ComputeODFFilter: material count bounds the phase with a pending crystal count", "[MTRSim][ComputeODFFilter]")
+{
+  auto inputs = BuildSyntheticEbsd({{{11.0F, 22.0F, 33.0F}}}, {1}, k_HexagonalHigh);
+  REQUIRE(UInt32ArrayType::Create(inputs.data_structure, "Pending Crystals", std::make_shared<unit_test::PendingDataStore<uint32>>()) != nullptr);
+  auto args = MakeBaseArgs(inputs, false, 5.0F);
+  args.insertOrAssign(ComputeODFFilter::k_CrystalStructures_Key, DataPath({"Pending Crystals"}));
+  const auto valid = ComputeODFFilter().preflight(inputs.data_structure, args);
+  SIMPLNX_RESULT_REQUIRE_VALID(valid.output_actions);
+  args.insertOrAssign(ComputeODFFilter::k_PhaseIndex_Key, int32{2});
+  const auto invalid = ComputeODFFilter().preflight(inputs.data_structure, args);
+  SIMPLNX_RESULT_REQUIRE_INVALID(invalid.output_actions);
+  CHECK(FirstErrorCode(invalid) == -12216);
 }
 
 TEST_CASE("MTRSim::ComputeODFFilter: Preflight defers crystal values for placeholder stores", "[MTRSim][ComputeODFFilter]")
