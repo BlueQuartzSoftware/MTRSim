@@ -29,6 +29,7 @@
 #include "simplnx/Parameters/NumberParameter.hpp"
 #include "simplnx/Parameters/StringParameter.hpp"
 #include "simplnx/Utilities/ColorTableUtilities.hpp"
+#include "simplnx/Utilities/DataArrayUtilities.hpp"
 
 #include <EbsdLib/LaueOps/LaueOps.h>
 
@@ -237,13 +238,11 @@ IFilter::PreflightResult ComputeODFFilter::preflightImpl(const DataStructure& da
     return {.output_actions =
                 MakeErrorResult<OutputActions>(-12214, fmt::format("Material Names path '{}' must select a StringArray; the selected object has a different type.", materialNamesPath.toString()))};
   }
-  const usize ensembleCount = crystalStructures.getNumberOfTuples();
-  if(materialNamesPtr->getNumberOfTuples() != ensembleCount)
+  if(auto ensembleResult = ValidateSameTupleCount(dataStructure, {{"Crystal Structures", pCrystalStructuresPath}, {"Material Names", materialNamesPath}}, -12215); ensembleResult.invalid())
   {
-    return {.output_actions = MakeErrorResult<OutputActions>(
-                -12215, fmt::format("Crystal Structures '{}' contains {} tuples, but Material Names '{}' contains {} tuples. Select arrays with equal ensemble tuple counts.",
-                                    pCrystalStructuresPath.toString(), ensembleCount, materialNamesPath.toString(), materialNamesPtr->getNumberOfTuples()))};
+    return {.output_actions = ConvertResultTo<OutputActions>(std::move(ensembleResult), {})};
   }
+  const usize ensembleCount = crystalStructures.getNumberOfTuples();
   if(selectedPhase <= 0 || static_cast<usize>(selectedPhase) >= ensembleCount)
   {
     return {.output_actions = MakeErrorResult<OutputActions>(-12216, fmt::format("Phase Index ({}) must be positive and less than the ensemble tuple count ({}) in '{}' and '{}'.", selectedPhase,
@@ -360,19 +359,16 @@ IFilter::PreflightResult ComputeODFFilter::preflightImpl(const DataStructure& da
   }
 
   // Ensure all "Cell" arrays have the same number of tuples
-  std::vector<DataPath> dataPaths;
-  dataPaths.push_back(pPhasesPath);
-  dataPaths.push_back(pEulerAnglesPath);
+  std::vector<NamedArrayPath> tupleCountArrays;
+  tupleCountArrays.emplace_back("Cell Phases", pPhasesPath);
+  tupleCountArrays.emplace_back("Cell Euler Angles", pEulerAnglesPath);
   if(pUseMask)
   {
-    dataPaths.push_back(pMaskPath);
+    tupleCountArrays.emplace_back("Mask Array", pMaskPath);
   }
-  auto tupleValidityCheck = dataStructure.validateNumberOfTuples(dataPaths);
-  if(!tupleValidityCheck)
+  if(auto tupleResult = ValidateSameTupleCount(dataStructure, tupleCountArrays, -651); tupleResult.invalid())
   {
-    return {.output_actions = MakeErrorResult<OutputActions>(-651, fmt::format("The following DataArrays all must have equal number "
-                                                                               "of tuples but this was not satisfied.\n{}",
-                                                                               tupleValidityCheck.error()))};
+    return {.output_actions = ConvertResultTo<OutputActions>(std::move(tupleResult), {})};
   }
 
   // 3. Same parent (AttributeMatrix) for the cell-level inputs.
