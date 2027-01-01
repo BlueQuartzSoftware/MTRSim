@@ -184,7 +184,7 @@ TEST_CASE("MTRSim::WriteMTRSimODFFilter: axis mapping preserves phi1-PHI-phi2 la
   // nPHI, nPhi2}.
   {
     std::vector<usize> tupleShapeZYX = {k_NumPhi1, k_NumPHI, k_NumPhi2};
-    CreateArrayAction arrayAction(DataType::float64, tupleShapeZYX, std::vector<usize>{1}, componentPath);
+    CreateArrayAction arrayAction(DataType::float64, TupleShapeType(tupleShapeZYX), std::vector<usize>{1}, componentPath);
     auto arrayResult = arrayAction.apply(dataStructure, IDataAction::Mode::Execute);
     SIMPLNX_RESULT_REQUIRE_VALID(arrayResult);
   }

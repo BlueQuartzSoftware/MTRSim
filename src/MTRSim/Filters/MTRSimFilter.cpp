@@ -268,19 +268,23 @@ IFilter::PreflightResult MTRSimFilter::preflightImpl(const DataStructure& /*data
   const std::vector<usize> imageGeomDimsXYZ = {nx, ny, nz};
   const std::vector<float32> origin = {0.0f, 0.0f, 0.0f};
   const std::vector<float32> spacingXYZ = {pSpacing[0], pSpacing[1], pSpacing[2]};
-  const std::vector<usize> tupleShapeZYX = {nz, ny, nx};
+  auto tupleShapeZYX = TupleShapeType::Create({nz, ny, nx}, pOutGeomPath.toString());
+  if(tupleShapeZYX.invalid())
+  {
+    return {.output_actions = ConvertInvalidResult<OutputActions>(std::move(tupleShapeZYX))};
+  }
 
   const auto lengthUnit = useConfig ? IGeometry::LengthUnit::Millimeter : IGeometry::LengthUnit::Micrometer;
   resultOutputActions.value().appendAction(std::make_unique<CreateImageGeometryAction>(pOutGeomPath, imageGeomDimsXYZ, origin, spacingXYZ, pCellAttrMatName, lengthUnit));
 
   const DataPath cellAttrMatPath = pOutGeomPath.createChildPath(pCellAttrMatName);
-  resultOutputActions.value().appendAction(std::make_unique<CreateArrayAction>(DataType::int32, tupleShapeZYX, std::vector<usize>{1}, cellAttrMatPath.createChildPath(pMtrIdsName)));
-  resultOutputActions.value().appendAction(std::make_unique<CreateArrayAction>(DataType::float32, tupleShapeZYX, std::vector<usize>{3}, cellAttrMatPath.createChildPath(pEulersName)));
+  resultOutputActions.value().appendAction(std::make_unique<CreateArrayAction>(DataType::int32, tupleShapeZYX.value(), std::vector<usize>{1}, cellAttrMatPath.createChildPath(pMtrIdsName)));
+  resultOutputActions.value().appendAction(std::make_unique<CreateArrayAction>(DataType::float32, tupleShapeZYX.value(), std::vector<usize>{3}, cellAttrMatPath.createChildPath(pEulersName)));
   if(pGenPolar)
   {
-    resultOutputActions.value().appendAction(std::make_unique<CreateArrayAction>(DataType::uint8, tupleShapeZYX, std::vector<usize>{3}, cellAttrMatPath.createChildPath(pPolarName)));
+    resultOutputActions.value().appendAction(std::make_unique<CreateArrayAction>(DataType::uint8, tupleShapeZYX.value(), std::vector<usize>{3}, cellAttrMatPath.createChildPath(pPolarName)));
   }
-  resultOutputActions.value().appendAction(std::make_unique<CreateArrayAction>(DataType::uint64, std::vector<usize>{1}, std::vector<usize>{1}, DataPath({pSeedArrayName})));
+  resultOutputActions.value().appendAction(std::make_unique<CreateArrayAction>(DataType::uint64, TupleShapeType({1}), std::vector<usize>{1}, DataPath({pSeedArrayName})));
 
   if(useConfig)
   {
